@@ -272,6 +272,19 @@ body#page-top {
         color: #212529;
         background: #fff;
     }
+
+    /* Bizonylat modalok: bal oldali űrlapok — halvány címkék, vastag mezőszöveg */
+    [data-pane="left"] {
+        .form-label,
+        label {
+            color: #adb5bd;
+        }
+
+        .form-control,
+        .form-select {
+            font-weight: 700;
+        }
+    }
 }
 
 /* Admin UI: Client search results list (used in modals like worksheets/contracts) */
