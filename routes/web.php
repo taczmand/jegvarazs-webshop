@@ -836,6 +836,7 @@ Route::get('/automatizacio/jogosultsagok/szinkron', function (Request $request, 
         // Rendelések
         Route::get('/rendelesek', [ShopCustomerController::class, 'orders'])->name('customer.orders');
         Route::get('/rendelesek/{id}', [ShopCustomerController::class, 'orderShow'])->name('customer.order.show');
+        Route::get('/rendelesek/{id}/szamla', [ShopCustomerController::class, 'orderInvoicePdf'])->name('customer.order.invoice_pdf');
 
         // Vásárló profilja
         Route::get('/profil', [ShopCustomerController::class, 'profile'])->name('customer.profile');

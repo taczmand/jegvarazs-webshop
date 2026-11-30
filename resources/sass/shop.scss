@@ -235,6 +235,15 @@ ol {
 .site-btn-delete:hover {
     background: #b21a1a;
 }
+.site-btn-invoice {
+    background: #1b7a3d;
+}
+.site-btn-invoice:hover {
+    background: #146230;
+}
+.invoice-btn-label-mobile {
+    display: none;
+}
 
 /* Preloder */
 
@@ -4108,6 +4117,22 @@ a {
         font-weight: bold;
         display: inline-block;
         width: 100px; /* opcionális */
+    }
+
+    .table-cell.no-label::before {
+        content: none;
+    }
+
+    .table-cell.no-label .site-btn {
+        width: 100%;
+    }
+
+    .invoice-btn-label-desktop {
+        display: none;
+    }
+
+    .invoice-btn-label-mobile {
+        display: inline;
     }
 
     .table-header {

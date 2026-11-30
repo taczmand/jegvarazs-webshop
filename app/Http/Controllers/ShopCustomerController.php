@@ -8,6 +8,7 @@ use App\Models\BasicData;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\SalesInvoice;
 use App\Services\Order\PaymentHandlers\PaymentHandlerFactory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -15,6 +16,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use App\Mail\RegistrationSuccess;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class ShopCustomerController extends Controller
@@ -228,7 +230,7 @@ class ShopCustomerController extends Controller
             return redirect()->route('login')->withErrors(['login' => 'Kérjük, jelentkezz be a rendeléseid megtekintéséhez.']);
         }
 
-        $orders = $customer->orders()->with('items.product.unit')->orderBy('created_at', 'desc')->get();
+        $orders = $customer->orders()->with(['items.product.unit', 'salesInvoices'])->orderBy('created_at', 'desc')->get();
 
         return view('pages.orders.index', compact('orders'));
     }
@@ -248,6 +250,42 @@ class ShopCustomerController extends Controller
         }
 
         return view('pages.orders.show', compact('order'));
+    }
+
+    public function orderInvoicePdf($id)
+    {
+        $customer = auth('customer')->user();
+        if (!$customer) {
+            return redirect()->route('login');
+        }
+
+        $order = $customer->orders()->findOrFail($id);
+
+        $invoice = SalesInvoice::query()
+            ->where('related_order_id', $order->id)
+            ->whereNotNull('pdf_path')
+            ->where('pdf_path', '!=', '')
+            ->where('document_type', '!=', 'storno')
+            ->orderByDesc('id')
+            ->firstOrFail();
+
+        $path = (string) $invoice->pdf_path;
+        $disk = Storage::disk('local');
+        $candidatePaths = [$path];
+        if (str_starts_with($path, 'private/')) {
+            $candidatePaths[] = ltrim(substr($path, strlen('private/')), '/');
+        }
+
+        foreach ($candidatePaths as $candidate) {
+            if ($candidate !== '' && $disk->exists($candidate)) {
+                return response()->file($disk->path($candidate), [
+                    'Content-Type' => 'application/pdf',
+                    'Content-Disposition' => 'attachment; filename="szamla-' . ($invoice->invoice_number ?? $invoice->id) . '.pdf"',
+                ]);
+            }
+        }
+
+        abort(404);
     }
 
     public function orderDestroy()

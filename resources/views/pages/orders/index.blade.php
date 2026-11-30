@@ -29,45 +29,48 @@
             </div>
         @endif
 
-        <div class="table-responsive">
-            <table class="table table-bordered table-hover align-middle">
-                <thead class="table-light">
-                <tr>
-                    <th>Rendelés azonosító</th>
-                    <th>Dátum</th>
-                    <th>Fizetendő összeg</th>
-                    <th>Rendelés állapota</th>
-                    <th>Fizetés állapota</th>
-                    <th>Megtekintés</th>
-                </tr>
-                </thead>
-                <tbody>
-                @forelse($orders as $order)
-                    @php
-                        $order_total = $order->items->sum(function($item) {
-                            return $item->gross_price * $item->quantity;
-                        });
-                    @endphp
-                    <tr>
-                        <td><strong>{{ $order->id }}</strong></td>
-                        <td>{{ \Carbon\Carbon::parse($order->created_at)->format('Y.m.d H:i:s') }}</td>
-                        <td>{{ $order_total }}</td>
-                        <td>{{ $order->status_label }}</td>
-                        <td>{{ $order->payment_status_label }}</td>
-                        <td class="text-center">
-                            <a href="{{ route('customer.order.show', ['id' => $order->id]) }}" class="site-btn">
-                                <i class="fas fa-eye me-1"></i> Megtekintés
+        <div class="responsive-table">
+            <div class="table-row table-header">
+                <div class="table-cell">Rendelés azonosító</div>
+                <div class="table-cell">Dátum</div>
+                <div class="table-cell">Fizetendő összeg</div>
+                <div class="table-cell">Rendelés állapota</div>
+                <div class="table-cell">Fizetés állapota</div>
+                <div class="table-cell">Megtekintés</div>
+                <div class="table-cell">Számla</div>
+            </div>
+            @forelse($orders as $order)
+                @php
+                    $order_total = $order->items->sum(function($item) {
+                        return $item->gross_price * $item->quantity;
+                    });
+                @endphp
+                <div class="table-row">
+                    <div class="table-cell" data-label="Rendelés azonosító"><strong>{{ $order->id }}</strong></div>
+                    <div class="table-cell" data-label="Dátum">{{ \Carbon\Carbon::parse($order->created_at)->format('Y.m.d H:i:s') }}</div>
+                    <div class="table-cell" data-label="Fizetendő összeg">{{ $order_total }}</div>
+                    <div class="table-cell" data-label="Rendelés állapota">{{ $order->status_label }}</div>
+                    <div class="table-cell" data-label="Fizetés állapota">{{ $order->payment_status_label }}</div>
+                    <div class="table-cell no-label" style="text-align:center;">
+                        <a href="{{ route('customer.order.show', ['id' => $order->id]) }}" class="site-btn">
+                            <i class="fas fa-eye me-1"></i> Megtekintés
+                        </a>
+                    </div>
+                    <div class="table-cell no-label" style="text-align:center;">
+                        @if($order->salesInvoices->filter(fn($i) => !empty($i->pdf_path) && $i->document_type !== 'storno')->isNotEmpty())
+                            <a href="{{ route('customer.order.invoice_pdf', ['id' => $order->id]) }}" class="site-btn site-btn-invoice">
+                                <i class="fas fa-file-invoice me-1"></i><span class="invoice-btn-label-desktop">Letöltés</span><span class="invoice-btn-label-mobile">Számla letöltése</span>
                             </a>
-
-                        </td>
-                    </tr>
-                @empty
-                    <tr>
-                        <td colspan="6" class="text-center text-muted">Nem található rendelés.</td>
-                    </tr>
-                @endforelse
-                </tbody>
-            </table>
+                        @else
+                            -
+                        @endif
+                    </div>
+                </div>
+            @empty
+                <div class="table-row">
+                    <div class="table-cell" style="text-align:center;">Nem található rendelés.</div>
+                </div>
+            @endforelse
         </div>
     </div>
 
