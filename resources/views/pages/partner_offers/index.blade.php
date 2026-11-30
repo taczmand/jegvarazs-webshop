@@ -36,7 +36,7 @@
                     <th>Címzett e-mail</th>
                     <th>Küldve</th>
                     <th>Létrehozva</th>
-                    <th>Újraküldés</th>
+                    <th>Letöltés</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -48,11 +48,11 @@
                         <td>{{ $offer->sent_at ? \Carbon\Carbon::parse($offer->sent_at)->format('Y.m.d H:i') : '-' }}</td>
                         <td>{{ $offer->created_at ? \Carbon\Carbon::parse($offer->created_at)->format('Y.m.d H:i') : '-' }}</td>
                         <td>
-                            <form method="POST" action="{{ route('partner.offers.resend', ['id' => $offer->id]) }}" class="d-flex gap-2">
-                                @csrf
-                                <input type="email" name="recipient_email" class="form-control" value="{{ $offer->recipient_email }}" required>
-                                <button class="site-btn" type="submit">Küldés</button>
-                            </form>
+                            @if($offer->pdf_path)
+                                <a class="site-btn" href="{{ route('partner.offers.download', ['id' => $offer->id]) }}">PDF letöltés</a>
+                            @else
+                                -
+                            @endif
                         </td>
                     </tr>
                 @empty
@@ -64,4 +64,8 @@
             </table>
         </div>
     </div>
+
+    @if(session('download_offer_id'))
+        <iframe src="{{ route('partner.offers.download', ['id' => session('download_offer_id')]) }}" style="display:none;" title="PDF letöltés"></iframe>
+    @endif
 @endsection

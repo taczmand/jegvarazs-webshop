@@ -25,14 +25,39 @@
             <div class="card mb-3">
                 <div class="card-body">
                     <div class="form-group">
-                        <label for="title">Ajánlat megnevezése</label>
+                        <label for="title">Árajánlat tárgya</label>
                         <input type="text" name="title" id="title" class="form-control" value="{{ old('title') }}" required>
                     </div>
 
+                    <hr>
+                    <p class="mb-2 font-weight-bold">Megrendelő adatai <small class="text-muted font-weight-normal">(opcionális)</small></p>
+
                     <div class="form-group">
-                        <label for="recipient_email">Címzett e-mail</label>
-                        <input type="email" name="recipient_email" id="recipient_email" class="form-control" value="{{ old('recipient_email') }}" required>
+                        <label for="recipient_name">Megrendelő neve</label>
+                        <input type="text" name="recipient_name" id="recipient_name" class="form-control" value="{{ old('recipient_name') }}">
                     </div>
+
+                    <div class="form-group">
+                        <label for="recipient_address">Számlázási cím</label>
+                        <input type="text" name="recipient_address" id="recipient_address" class="form-control" value="{{ old('recipient_address') }}">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="recipient_tax_number">Adószám</label>
+                        <input type="text" name="recipient_tax_number" id="recipient_tax_number" class="form-control" value="{{ old('recipient_tax_number') }}">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="recipient_phone">Telefonszám</label>
+                        <input type="text" name="recipient_phone" id="recipient_phone" class="form-control" value="{{ old('recipient_phone') }}">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="recipient_email">E-mail cím</label>
+                        <input type="email" name="recipient_email" id="recipient_email" class="form-control" value="{{ old('recipient_email') }}">
+                    </div>
+
+                    <hr>
 
                     <div class="form-group">
                         <label for="note">Megjegyzés</label>
@@ -72,7 +97,7 @@
 
             <div class="d-flex justify-content-end align-items-center" style="gap: .5rem;">
                 <button type="button" class="btn btn-outline-secondary" id="previewPartnerOfferPdf">Előnézet</button>
-                <button type="submit" class="site-btn">Ajánlat mentése és küldése</button>
+                <button type="submit" class="site-btn">Ajánlat mentése és letöltése</button>
             </div>
 
             <div class="mt-3" id="partnerOfferPdfPreviewWrap" style="display:none;">
@@ -241,9 +266,10 @@
     previewBtn.addEventListener('click', async function() {
         const titleInput = document.getElementById('title');
         const noteInput = document.getElementById('note');
+        const field = (id) => { const el = document.getElementById(id); return el && el.value.trim() ? el.value.trim() : null; };
 
         if (!titleInput || !titleInput.value.trim()) {
-            alert('Az ajánlat megnevezése kötelező az előnézethez.');
+            alert('Az árajánlat tárgya kötelező az előnézethez.');
             return;
         }
 
@@ -263,6 +289,11 @@
                 },
                 body: JSON.stringify({
                     title: titleInput.value.trim(),
+                    recipient_name: field('recipient_name'),
+                    recipient_address: field('recipient_address'),
+                    recipient_tax_number: field('recipient_tax_number'),
+                    recipient_phone: field('recipient_phone'),
+                    recipient_email: field('recipient_email'),
                     note: noteInput ? noteInput.value : null,
                     items_json: document.getElementById('items_json').value,
                 }),
@@ -283,6 +314,15 @@
             previewWrap.style.display = 'block';
         } catch (e) {
             alert('Hiba történt a PDF előnézet generálása során.');
+        }
+    });
+
+    document.getElementById('partnerOfferForm').addEventListener('submit', function() {
+        previewWrap.style.display = 'none';
+        previewFrame.src = '';
+        if (previewObjectUrl) {
+            URL.revokeObjectURL(previewObjectUrl);
+            previewObjectUrl = null;
         }
     });
 })();

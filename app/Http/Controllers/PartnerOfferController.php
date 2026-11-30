@@ -2,14 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use App\Mail\PartnerOfferMail;
 use App\Models\PartnerOffer;
 use App\Models\PartnerOfferItem;
 use App\Models\Product;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 
@@ -70,6 +68,11 @@ class PartnerOfferController extends Controller
 
         $validator = Validator::make($request->all(), [
             'title' => 'required|string|max:255',
+            'recipient_name' => 'nullable|string|max:255',
+            'recipient_address' => 'nullable|string|max:500',
+            'recipient_tax_number' => 'nullable|string|max:255',
+            'recipient_phone' => 'nullable|string|max:50',
+            'recipient_email' => 'nullable|email|max:255',
             'note' => 'nullable|string|max:20000',
             'items_json' => 'required|string|max:200000',
         ]);
@@ -92,7 +95,11 @@ class PartnerOfferController extends Controller
             $offer = new PartnerOffer([
                 'customer_id' => $customer->id,
                 'title' => (string) $request->input('title'),
-                'recipient_email' => null,
+                'recipient_email' => $request->input('recipient_email') ?: null,
+                'recipient_name' => $request->input('recipient_name') ?: null,
+                'recipient_address' => $request->input('recipient_address') ?: null,
+                'recipient_tax_number' => $request->input('recipient_tax_number') ?: null,
+                'recipient_phone' => $request->input('recipient_phone') ?: null,
                 'note' => $request->input('note') ?: null,
                 'sent_at' => null,
                 'pdf_path' => null,
@@ -153,6 +160,8 @@ class PartnerOfferController extends Controller
             $pdf = Pdf::loadView('pdf.partner_offer', [
                 'offer' => $offer,
                 'items' => $pdfItems,
+                'customer' => $customer,
+                'billing' => $customer->billingAddresses()->latest('id')->first(),
             ]);
 
             return response($pdf->output(), 200, [
@@ -175,7 +184,11 @@ class PartnerOfferController extends Controller
 
         $validated = $request->validate([
             'title' => 'required|string|max:255',
-            'recipient_email' => 'required|email|max:255',
+            'recipient_email' => 'nullable|email|max:255',
+            'recipient_name' => 'nullable|string|max:255',
+            'recipient_address' => 'nullable|string|max:500',
+            'recipient_tax_number' => 'nullable|string|max:255',
+            'recipient_phone' => 'nullable|string|max:50',
             'note' => 'nullable|string|max:20000',
             'items_json' => 'required|string|max:200000',
         ]);
@@ -191,7 +204,11 @@ class PartnerOfferController extends Controller
             $offer = PartnerOffer::create([
                 'customer_id' => $customer->id,
                 'title' => $validated['title'],
-                'recipient_email' => $validated['recipient_email'],
+                'recipient_email' => $validated['recipient_email'] ?? '',
+                'recipient_name' => $validated['recipient_name'] ?? null,
+                'recipient_address' => $validated['recipient_address'] ?? null,
+                'recipient_tax_number' => $validated['recipient_tax_number'] ?? null,
+                'recipient_phone' => $validated['recipient_phone'] ?? null,
                 'note' => $validated['note'] ?? null,
                 'sent_at' => null,
                 'pdf_path' => null,
@@ -272,6 +289,8 @@ class PartnerOfferController extends Controller
             $pdf = Pdf::loadView('pdf.partner_offer', [
                 'offer' => $offer,
                 'items' => $pdfItems,
+                'customer' => $customer,
+                'billing' => $customer->billingAddresses()->latest('id')->first(),
             ]);
 
             $fileName = 'partner_offer_' . $offer->id . '.pdf';
@@ -280,12 +299,11 @@ class PartnerOfferController extends Controller
 
             $offer->update(['pdf_path' => $path]);
 
-            Mail::to($offer->recipient_email)->send(new PartnerOfferMail($offer));
-            $offer->update(['sent_at' => now()]);
-
             DB::commit();
 
-            return redirect()->route('partner.offers.index')->with('success', 'Ajánlat elküldve.');
+            return redirect()->route('partner.offers.index')
+                ->with('success', 'Ajánlat elmentve.')
+                ->with('download_offer_id', $offer->id);
         } catch (\Throwable $e) {
             DB::rollBack();
             \Log::error('Partner offer store failed', ['error' => $e->getMessage()]);
@@ -293,7 +311,7 @@ class PartnerOfferController extends Controller
         }
     }
 
-    public function resend(Request $request, $id)
+    public function download($id)
     {
         $customer = auth('customer')->user();
         abort_unless($customer && $customer->is_partner, 403);
@@ -302,15 +320,8 @@ class PartnerOfferController extends Controller
             ->where('customer_id', $customer->id)
             ->findOrFail($id);
 
-        $validated = $request->validate([
-            'recipient_email' => 'required|email|max:255',
-        ]);
+        abort_unless($offer->pdf_path && Storage::exists($offer->pdf_path), 404);
 
-        $offer->update(['recipient_email' => $validated['recipient_email']]);
-
-        Mail::to($offer->recipient_email)->send(new PartnerOfferMail($offer));
-        $offer->update(['sent_at' => now()]);
-
-        return back()->with('success', 'Ajánlat elküldve.');
+        return Storage::download($offer->pdf_path, 'partner_ajanlat_' . $offer->id . '.pdf');
     }
 }

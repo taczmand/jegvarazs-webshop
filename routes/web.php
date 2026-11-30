@@ -856,7 +856,7 @@ Route::get('/automatizacio/jogosultsagok/szinkron', function (Request $request, 
         Route::get('/partner/ajanlatok/uj', [ShopPartnerOfferController::class, 'create'])->name('partner.offers.create');
         Route::post('/partner/ajanlatok', [ShopPartnerOfferController::class, 'store'])->name('partner.offers.store');
         Route::post('/partner/ajanlatok/preview-pdf', [ShopPartnerOfferController::class, 'previewPdf'])->name('partner.offers.preview-pdf');
-        Route::post('/partner/ajanlatok/{id}/ujrakuldes', [ShopPartnerOfferController::class, 'resend'])->name('partner.offers.resend');
+        Route::get('/partner/ajanlatok/{id}/letoltes', [ShopPartnerOfferController::class, 'download'])->name('partner.offers.download');
         Route::get('/partner/ajanlat/termekek', [ShopPartnerOfferController::class, 'products'])->name('partner.offers.products');
 
 
