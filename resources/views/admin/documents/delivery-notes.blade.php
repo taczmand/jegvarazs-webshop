@@ -447,6 +447,12 @@
             }
 
             if (previewModalDOM) {
+                previewModalDOM.addEventListener('show.bs.modal', function () {
+                    // A korábbi mentés/kiállítás során letiltott vezérlők (X, Mégse)
+                    // mindig legyenek újra engedélyezve, amikor a modal megnyílik.
+                    setPreviewActionsDisabled(false);
+                });
+
                 previewModalDOM.addEventListener('shown.bs.modal', function () {
                     if (modalDOM) {
                         modalDOM.style.visibility = 'hidden';
@@ -1143,9 +1149,7 @@
                         if (originalText !== null) $btn.html(originalText);
                     }
 
-                    if ($('#deliveryNotePreviewModal').hasClass('show')) {
-                        setPreviewActionsDisabled(false);
-                    }
+                    setPreviewActionsDisabled(false);
                 }
             });
 
@@ -1184,9 +1188,7 @@
                     if ($draftBtn.length) $draftBtn.prop('disabled', false);
                     if ($previewBtn.length) $previewBtn.prop('disabled', false);
 
-                    if ($('#deliveryNotePreviewModal').hasClass('show')) {
-                        setPreviewActionsDisabled(false);
-                    }
+                    setPreviewActionsDisabled(false);
                 }
             });
 
