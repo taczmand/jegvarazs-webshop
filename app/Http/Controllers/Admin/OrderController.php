@@ -11,6 +11,8 @@ use App\Models\OrderItem;
 use App\Models\PartnerProduct;
 use App\Models\Product;
 use App\Models\Warehouse;
+use App\Services\Pricing\ProductGroupQuantityDiscountService;
+use App\Services\Pricing\QuantityDiscountService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -108,7 +110,14 @@ class OrderController extends Controller
                 ->pluck('discount_gross_price', 'product_id');
         }
 
-        return DB::transaction(function () use ($data, $customer, $billing, $shipping, $items, $products, $partnerDiscountPrices, $usePartnerPricing) {
+        // Összesített mennyiségek termékenként (termékcsoport kedvezményhez)
+        $quantitiesByProductId = [];
+        foreach ($items as $row) {
+            $pid = (int) $row['product_id'];
+            $quantitiesByProductId[$pid] = ($quantitiesByProductId[$pid] ?? 0) + (int) $row['quantity'];
+        }
+
+        return DB::transaction(function () use ($data, $customer, $billing, $shipping, $items, $products, $partnerDiscountPrices, $usePartnerPricing, $quantitiesByProductId) {
             if (!$customer) {
                 $requiredFields = [
                     'contact_first_name',
@@ -181,19 +190,14 @@ class OrderController extends Controller
                     continue;
                 }
 
-                $grossPrice = (float) ($product->gross_price ?? 0);
-                if ($usePartnerPricing) {
-                    if ($customer && $customer->is_partner) {
-                        $discount = $partnerDiscountPrices->get($product->id);
-                        if ($discount !== null) {
-                            $grossPrice = (float) $discount;
-                        } elseif ($product->partner_gross_price !== null) {
-                            $grossPrice = (float) $product->partner_gross_price;
-                        }
-                    } elseif ($product->partner_gross_price !== null) {
-                        $grossPrice = (float) $product->partner_gross_price;
-                    }
-                }
+                $grossPrice = $this->unitGrossPrice(
+                    $product,
+                    (int) $row['quantity'],
+                    $customer,
+                    $usePartnerPricing,
+                    $partnerDiscountPrices,
+                    $quantitiesByProductId
+                );
 
                 $taxValue = $product->taxCategory?->tax_value;
                 if ($taxValue === null && isset($product->tax_value)) {
@@ -581,15 +585,58 @@ class OrderController extends Controller
 
                 $existingItems = $order->items->keyBy('id');
 
-                $newProductIds = $payloadItems
-                    ->filter(fn ($i) => empty($i['id']) && !empty($i['product_id']) && empty($i['delete']) && (int) $i['quantity'] > 0)
-                    ->pluck('product_id')
-                    ->unique()
-                    ->values();
+                /*
+                 * A módosítások utáni végleges mennyiségek termékenként,
+                 * mert a termékcsoport kedvezmény az összesített
+                 * mennyiségből számolódik.
+                 */
+                $finalQuantities = [];
 
-                $products = $newProductIds->isNotEmpty()
-                    ? Product::query()->whereIn('id', $newProductIds->all())->with('taxCategory')->get()->keyBy('id')
-                    : collect();
+                foreach ($existingItems as $item) {
+                    $finalQuantities[(int) $item->product_id] = (int) $item->quantity;
+                }
+
+                foreach ($payloadItems as $row) {
+                    $isDeleted = !empty($row['delete']);
+                    $quantity = (int) ($row['quantity'] ?? 0);
+
+                    if (!empty($row['id'])) {
+                        // Meglévő tétel módosítása vagy törlése
+                        $existing = $existingItems->get($row['id']);
+
+                        if (!$existing || (int) $existing->order_id !== (int) $order->id) {
+                            continue;
+                        }
+
+                        $productId = (int) $existing->product_id;
+
+                        if ($isDeleted || $quantity <= 0) {
+                            unset($finalQuantities[$productId]);
+                        } else {
+                            $finalQuantities[$productId] = $quantity;
+                        }
+
+                        continue;
+                    }
+
+                    // Új tétel hozzáadása a rendeléshez
+                    if ($isDeleted || empty($row['product_id']) || $quantity <= 0) {
+                        continue;
+                    }
+
+                    $productId = (int) $row['product_id'];
+                    $finalQuantities[$productId] = ($finalQuantities[$productId] ?? 0) + $quantity;
+                }
+
+                if (empty($finalQuantities)) {
+                    $products = collect();
+                } else {
+                    $products = Product::query()
+                        ->whereIn('id', array_keys($finalQuantities))
+                        ->with('taxCategory')
+                        ->get()
+                        ->keyBy('id');
+                }
 
                 $customer = $order->customer;
                 $usePartnerPricing = ($customer && $customer->is_partner)
@@ -623,6 +670,21 @@ class OrderController extends Controller
                         if ((int) $item->quantity !== $newQty) {
                             $itemsChanged = true;
                             $item->quantity = $newQty;
+
+                            // Mennyiségváltozásnál az egységárat is újraszámoljuk
+                            // a mennyiségi kedvezményekkel
+                            $product = $products->get((int) $item->product_id);
+                            if ($product) {
+                                $item->gross_price = $this->unitGrossPrice(
+                                    $product,
+                                    $newQty,
+                                    $customer,
+                                    $usePartnerPricing,
+                                    $partnerDiscountPrices,
+                                    $finalQuantities
+                                );
+                            }
+
                             $item->save();
                         }
                         continue;
@@ -639,19 +701,14 @@ class OrderController extends Controller
 
                     $itemsChanged = true;
 
-                    $grossPrice = (float) ($product->gross_price ?? 0);
-                    if ($usePartnerPricing) {
-                        if ($customer && $customer->is_partner) {
-                            $discount = $partnerDiscountPrices->get($product->id);
-                            if ($discount !== null) {
-                                $grossPrice = (float) $discount;
-                            } elseif ($product->partner_gross_price !== null) {
-                                $grossPrice = (float) $product->partner_gross_price;
-                            }
-                        } elseif ($product->partner_gross_price !== null) {
-                            $grossPrice = (float) $product->partner_gross_price;
-                        }
-                    }
+                    $grossPrice = $this->unitGrossPrice(
+                        $product,
+                        (int) $row['quantity'],
+                        $customer,
+                        $usePartnerPricing,
+                        $partnerDiscountPrices,
+                        $finalQuantities
+                    );
 
                     $taxValue = $product->taxCategory?->tax_value;
                     if ($taxValue === null && isset($product->tax_value)) {
@@ -701,6 +758,57 @@ class OrderController extends Controller
                 'message' => 'Nincs változás a rendelésben.',
             ], 200);
         });
+    }
+
+    /**
+     * Alap bruttó egységár (listaár / partner ár / partner egyedi kedvezményes ár).
+     */
+    private function baseGrossPrice(Product $product, ?Customer $customer, bool $usePartnerPricing, $partnerDiscountPrices): float
+    {
+        $grossPrice = (float) ($product->gross_price ?? 0);
+
+        if ($usePartnerPricing) {
+            if ($customer && $customer->is_partner) {
+                $discount = $partnerDiscountPrices->get($product->id);
+                if ($discount !== null) {
+                    return (float) $discount;
+                }
+                if ($product->partner_gross_price !== null) {
+                    return (float) $product->partner_gross_price;
+                }
+            } elseif ($product->partner_gross_price !== null) {
+                return (float) $product->partner_gross_price;
+            }
+        }
+
+        return $grossPrice;
+    }
+
+    /**
+     * Tételes bruttó egységár a webshop kosárral azonos módon:
+     * termék szintű és termékcsoport szintű mennyiségi kedvezmény közül
+     * a vásárló számára kedvezőbb (alacsonyabb) ár érvényes.
+     *
+     * @param \Illuminate\Support\Collection $partnerDiscountPrices
+     * @param array<int, int> $quantitiesByProductId
+     */
+    private function unitGrossPrice(Product $product, int $quantity, ?Customer $customer, bool $usePartnerPricing, $partnerDiscountPrices, array $quantitiesByProductId): float
+    {
+        $base = $this->baseGrossPrice($product, $customer, $usePartnerPricing, $partnerDiscountPrices);
+
+        $productDiscounted = app(QuantityDiscountService::class)
+            ->discountedUnitGrossPrice($product, $quantity, $base);
+
+        $groupPercent = app(ProductGroupQuantityDiscountService::class)
+            ->percentForQuantities($product, $quantitiesByProductId);
+
+        if ($groupPercent <= 0) {
+            return (float) $productDiscounted;
+        }
+
+        $groupDiscounted = (float) max(0, round($base * (1 - $groupPercent / 100), 2));
+
+        return (float) min((float) $productDiscounted, $groupDiscounted);
     }
 
     public function destroy($id)

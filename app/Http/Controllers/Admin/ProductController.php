@@ -9,6 +9,7 @@ use App\Models\Category;
 use App\Models\Customer;
 use App\Models\PartnerProduct;
 use App\Models\Product;
+use App\Models\ProductGroupQuantityDiscount;
 use App\Models\ProductQuantityDiscount;
 use App\Models\ProductPhoto;
 use App\Models\Warehouse;
@@ -67,7 +68,7 @@ class ProductController extends Controller
         }
 
         $products = Product::query()
-            ->with(['taxCategory', 'unit'])
+            ->with(['taxCategory', 'unit', 'quantityDiscounts', 'productGroups'])
             ->select([
                 'products.id',
                 'products.title',
@@ -188,6 +189,7 @@ class ProductController extends Controller
                 $warehouses,
                 $productStocks
             ) {
+                $now = now();
                 $effective = (float) ($p->gross_price ?? 0);
 
                 if ($customer && $customer->is_partner) {
@@ -264,12 +266,56 @@ class ProductController extends Controller
                     'unit_qty' => $p->unit_qty,
                     'unit_name' => $p->unit?->name,
                     'unit_abbreviation' => $p->unit?->abbreviation,
+
+                    /*
+                     * Aktív mennyiségi kedvezmény szabályok a
+                     * kedvezményes előnézeti árhoz.
+                     */
+                    'quantity_discounts' => $p->quantityDiscounts
+                        ->filter(fn ($r) => (bool) $r->is_active
+                            && (!$r->starts_at || $r->starts_at->lte($now))
+                            && (!$r->ends_at || $r->ends_at->gte($now)))
+                        ->map(fn ($r) => [
+                            'min_quantity' => (int) $r->min_quantity,
+                            'discount_type' => $r->discount_type,
+                            'discount_value' => (float) $r->discount_value,
+                        ])
+                        ->values(),
+                    'product_group_ids' => $p->productGroups
+                        ->pluck('id')
+                        ->map(fn ($id) => (int) $id)
+                        ->values(),
                 ];
             })
             ->values();
 
+        /*
+         * Aktív termékcsoport mennyiségi kedvezmény szabályok
+         * csoportonként csoportosítva (product_group_id => rules).
+         */
+        $groupIds = $products
+            ->flatMap(fn ($p) => $p->productGroups->pluck('id'))
+            ->unique()
+            ->values();
+
+        $groupQuantityDiscounts = $groupIds->isEmpty()
+            ? collect()
+            : ProductGroupQuantityDiscount::query()
+                ->whereIn('product_group_id', $groupIds->all())
+                ->get()
+                ->filter(fn ($r) => (bool) $r->is_active
+                    && (!$r->starts_at || $r->starts_at->lte(now()))
+                    && (!$r->ends_at || $r->ends_at->gte(now())))
+                ->groupBy('product_group_id')
+                ->map(fn ($rules) => $rules->map(fn ($r) => [
+                    'base_quantity' => (int) $r->base_quantity,
+                    'percent_per_step' => (float) $r->percent_per_step,
+                    'max_percent' => $r->max_percent !== null ? (float) $r->max_percent : null,
+                ])->values());
+
         return response()->json([
             'products' => $payload,
+            'group_quantity_discounts' => $groupQuantityDiscounts,
         ]);
     }
 

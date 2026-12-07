@@ -563,6 +563,7 @@
 
             let createMode = false;
             let productsIndex = new Map();
+            let groupDiscountRules = new Map();
             let selectedProductId = null;
             let createItems = [];
             let customerShippingAddresses = [];
@@ -782,12 +783,66 @@
                 const cid = ($('#customer_id').val() || '').toString().trim();
                 const showPartner = !cid && !!document.getElementById('show_partner_prices')?.checked;
 
+                /* Termékcsoportonkénti összesített mennyiség a rendelésben */
+                const groupTotals = {};
+                createItems.forEach(r => {
+                    const pp = productsIndex.get(String(r.product_id));
+                    (pp?.product_group_ids || []).forEach(g => {
+                        const gid = String(g);
+                        groupTotals[gid] = (groupTotals[gid] || 0) + Number(r.quantity || 0);
+                    });
+                });
+
+                /*
+                 * Kedvezményes egységár ugyanúgy, mint a webshop kosárban:
+                 * termék és termékcsoport szintű kedvezmény közül az alacsonyabb.
+                 */
+                const discountedUnitPrice = (p, qty, base) => {
+                    let productDisc = base;
+                    let best = null;
+                    (p?.quantity_discounts || []).forEach(r => {
+                        if (qty >= Number(r.min_quantity)
+                            && (!best || Number(r.min_quantity) > Number(best.min_quantity))) {
+                            best = r;
+                        }
+                    });
+                    if (best) {
+                        if (best.discount_type === 'percent') {
+                            productDisc = base * (1 - Number(best.discount_value) / 100);
+                        } else if (best.discount_type === 'fixed') {
+                            productDisc = base - Number(best.discount_value);
+                        }
+                        productDisc = Math.max(0, Math.round(productDisc * 100) / 100);
+                    }
+
+                    let bestPercent = 0;
+                    (p?.product_group_ids || []).forEach(g => {
+                        const gid = String(g);
+                        const rules = groupDiscountRules.get(gid) || [];
+                        const totalQty = groupTotals[gid] || 0;
+                        rules.forEach(r => {
+                            const bq = Number(r.base_quantity);
+                            if (bq < 1 || totalQty < bq) return;
+                            let pct = Math.floor(totalQty / bq) * Number(r.percent_per_step);
+                            if (r.max_percent !== null && r.max_percent !== undefined) {
+                                pct = Math.min(pct, Number(r.max_percent));
+                            }
+                            bestPercent = Math.max(bestPercent, Math.round(pct * 100) / 100);
+                        });
+                    });
+
+                    if (bestPercent <= 0) return productDisc;
+                    const groupDisc = Math.max(0, Math.round(base * (1 - bestPercent / 100) * 100) / 100);
+                    return Math.min(productDisc, groupDisc);
+                };
+
                 createItems.forEach((row, idx) => {
                     const p = productsIndex.get(String(row.product_id));
                     const title = (p?.title || '').toString();
-                    const gross = Number((showPartner ? (p?.partner_gross_price ?? p?.effective_gross_price ?? p?.gross_price) : (p?.effective_gross_price ?? p?.gross_price)) || 0);
-                    const tax = (p?.taxCategory?.tax_value ?? p?.tax_value ?? '');
                     const qty = Number(row.quantity || 0);
+                    const baseGross = Number((showPartner ? (p?.partner_gross_price ?? p?.effective_gross_price ?? p?.gross_price) : (p?.effective_gross_price ?? p?.gross_price)) || 0);
+                    const gross = discountedUnitPrice(p, qty, baseGross);
+                    const tax = (p?.taxCategory?.tax_value ?? p?.tax_value ?? '');
                     const line = gross * qty;
                     total += line;
 
@@ -941,6 +996,11 @@
                 if (!res.ok) return;
                 const payload = await res.json().catch(() => ({}));
                 const products = Array.isArray(payload?.products) ? payload.products : [];
+
+                const gqd = payload?.group_quantity_discounts || {};
+                Object.keys(gqd).forEach(gid => {
+                    groupDiscountRules.set(String(gid), gqd[gid]);
+                });
 
                 products.forEach(p => {
                     const btn = document.createElement('button');
