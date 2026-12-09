@@ -28,16 +28,16 @@ class DocumentController extends Controller
         }
 
         $documents = Document::with('createdBy')->orderBy('created_at', 'desc')->get();
-        
+
         // Add file URL to each document
         $documents->transform(function ($document) {
             $document->file_url = Storage::disk('public')->url($document->file_path);
             return $document;
         });
-        
+
         // Get unique folders
         $folders = Document::whereNotNull('folder')->distinct()->pluck('folder')->sort()->values();
-        
+
         return response()->json([
             'documents' => $documents,
             'folders' => $folders,
@@ -114,12 +114,15 @@ class DocumentController extends Controller
                     $imagick->writeImage($fullJpegPath);
                     $imagick->destroy();
 
-                    // Delete original file
-                    Storage::disk('public')->delete($storagePath);
+                    // Delete original file (skip if same path, e.g. .jpeg extension upload)
+                    if ($jpegStoragePath !== $storagePath) {
+                        Storage::disk('public')->delete($storagePath);
+                    }
 
                     // Update file info
                     $filePath = $jpegStoragePath;
                     $fileType = 'image/jpeg';
+                    clearstatcache(true, $fullJpegPath);
                     $fileSize = filesize($fullJpegPath);
                 } catch (\Exception $e) {
                     // If compression fails, keep original file
@@ -242,12 +245,15 @@ class DocumentController extends Controller
                         $imagick->writeImage($fullJpegPath);
                         $imagick->destroy();
 
-                        // Delete original file
-                        Storage::disk('public')->delete($storagePath);
+                        // Delete original file (skip if same path, e.g. .jpeg extension upload)
+                        if ($jpegStoragePath !== $storagePath) {
+                            Storage::disk('public')->delete($storagePath);
+                        }
 
                         // Update file info
                         $filePath = $jpegStoragePath;
                         $fileType = 'image/jpeg';
+                        clearstatcache(true, $fullJpegPath);
                         $fileSize = filesize($fullJpegPath);
                     } catch (\Exception $e) {
                         // If compression fails, keep original file
