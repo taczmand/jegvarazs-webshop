@@ -409,6 +409,11 @@ class ProductController extends Controller
             ->addColumn('tax_value', function ($product) {
                 return $product->taxCategory?->tax_value . '%' ?? '';
             })
+            ->orderColumn('warehouse_quantity', function ($query, $order) use ($warehouseId) {
+                if ($warehouseId !== null) {
+                    $query->orderByRaw('COALESCE(product_stocks.quantity, 0) ' . ($order === 'asc' ? 'asc' : 'desc'));
+                }
+            })
             ->addColumn('warehouse_quantity', function ($product) {
                 return $product->warehouse_quantity ?? null;
             })

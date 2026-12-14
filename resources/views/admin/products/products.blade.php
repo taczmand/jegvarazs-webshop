@@ -554,7 +554,6 @@
                         data: 'warehouse_quantity',
                         defaultContent: '-',
                         visible: false,
-                        orderable: false,
                         searchable: false,
                         render: function (data) {
                             if (data === null || data === undefined || data === '') {
