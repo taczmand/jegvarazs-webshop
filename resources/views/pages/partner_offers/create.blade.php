@@ -60,6 +60,15 @@
                     <hr>
 
                     <div class="form-group">
+                        <label for="tax_mode">Adózási mód</label>
+                        <select name="tax_mode" id="tax_mode" class="form-control" required>
+                            <option value="vatable" {{ old('tax_mode', 'vatable') === 'vatable' ? 'selected' : '' }}>Áfás</option>
+                            <option value="aam" {{ old('tax_mode') === 'aam' ? 'selected' : '' }}>Alanyi adómentes (AAM)</option>
+                        </select>
+                        <small class="text-muted">Alanyi adómentes esetén a nettó összeg megegyezik a bruttóval, ÁFA nem kerül felszámításra.</small>
+                    </div>
+
+                    <div class="form-group">
                         <label for="note">Megjegyzés</label>
                         <textarea name="note" id="note" class="form-control" rows="4">{{ old('note') }}</textarea>
                     </div>
