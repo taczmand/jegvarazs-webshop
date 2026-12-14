@@ -138,6 +138,16 @@ class SalesInvoiceController extends Controller
             $invoices->where('document_type', '=', $documentTypeFilter);
         }
 
+        $dateFrom = trim((string) request()->input('date_from', ''));
+        if ($dateFrom !== '') {
+            $invoices->whereDate('issued_at', '>=', $dateFrom);
+        }
+
+        $dateTo = trim((string) request()->input('date_to', ''));
+        if ($dateTo !== '') {
+            $invoices->whereDate('issued_at', '<=', $dateTo);
+        }
+
         return DataTables::of($invoices)
             ->filterColumn('id', function ($query, $keyword) {
                 if (is_numeric($keyword)) {
@@ -158,6 +168,11 @@ class SalesInvoiceController extends Controller
             })
             ->filterColumn('invoice_type', function ($query, $keyword) {
                 $query->where('invoice_type', '=', $keyword);
+            })
+            ->filterColumn('payment_method', function ($query, $keyword) {
+                if (!empty($keyword)) {
+                    $query->where('payment_method', '=', $keyword);
+                }
             })
             ->addColumn('payment_method', function ($invoice) {
                 $translations = [

@@ -151,10 +151,6 @@
                     </div>
 
                     <div class="filter-group flex-grow-1 flex-md-shrink-0">
-                        <input type="text" placeholder="ID" class="filter-input form-control" data-column="0">
-                    </div>
-
-                    <div class="filter-group flex-grow-1 flex-md-shrink-0">
                         <select class="form-select" id="prefix_filter">
                             <option value="">Előtag (összes)</option>
                             @foreach($companyInvoicePrefixes as $prefix)
@@ -164,11 +160,11 @@
                     </div>
 
                     <div class="filter-group flex-grow-1 flex-md-shrink-0">
-                        <input type="text" placeholder="Számlaszám" class="filter-input form-control" data-column="1">
+                        <input type="text" placeholder="Számlaszám" class="filter-input form-control" data-column="0">
                     </div>
 
                     <div class="filter-group flex-grow-1 flex-md-shrink-0">
-                        <input type="text" placeholder="Partner" class="filter-input form-control" data-column="2">
+                        <input type="text" placeholder="Partner" class="filter-input form-control" data-column="1">
                     </div>
 
                     <div class="filter-group flex-grow-1 flex-md-shrink-0">
@@ -176,7 +172,25 @@
                     </div>
 
                     <div class="filter-group flex-grow-1 flex-md-shrink-0">
-                        <select class="form-select filter-input" data-column="9">
+                        <select class="form-select filter-input" data-column="2">
+                            <option value="">Fizetési mód (összes)</option>
+                            <option value="bank_transfer">átutalás</option>
+                            <option value="cash">készpénz</option>
+                            <option value="cod">utánvét</option>
+                            <option value="credit_card">bankkártya</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-group flex-grow-1 flex-md-shrink-0">
+                        <input type="date" class="form-control" id="date_from_filter" title="Kelt (dátumtól)">
+                    </div>
+
+                    <div class="filter-group flex-grow-1 flex-md-shrink-0">
+                        <input type="date" class="form-control" id="date_to_filter" title="Kelt (dátumig)">
+                    </div>
+
+                    <div class="filter-group flex-grow-1 flex-md-shrink-0">
+                        <select class="form-select filter-input" data-column="8">
                             <option value="">Fizetés (összes)</option>
                             <option value="unpaid">Nincs kifizetve</option>
                             <option value="partially_paid">Részben van kifizetve</option>
@@ -186,7 +200,7 @@
                     </div>
 
                     <div class="filter-group flex-grow-1 flex-md-shrink-0">
-                        <select class="form-select filter-input" data-column="8">
+                        <select class="form-select filter-input" data-column="7">
                             <option value="">Állapot (összes)</option>
                             <option value="draft">Piszkozat</option>
                             <option value="issued">Kiállítva</option>
@@ -195,7 +209,7 @@
                     </div>
 
                     <div class="filter-group flex-grow-1 flex-md-shrink-0">
-                        <select class="form-select filter-input" data-column="10">
+                        <select class="form-select filter-input" data-column="9">
                             <option value="">Típus (összes)</option>
                             <option value="normal">Papír</option>
                             <option value="electronic">E-számla</option>
@@ -219,7 +233,6 @@
                 <table class="table table-bordered display responsive nowrap" id="adminTable" style="width:100%">
                     <thead>
                     <tr>
-                        <th data-priority="1">ID</th>
                         <th data-priority="2">Számlaszám</th>
                         <th data-priority="4">Partner</th>
                         <th>Fiz.mód</th>
@@ -242,10 +255,10 @@
                         <th></th>
                         <th></th>
                         <th></th>
-                        <th></th>
                         <th class="text-end">Összesen:</th>
                         <th id="invoices_gross_sum">–</th>
                         <th id="invoices_outstanding_sum">–</th>
+                        <th></th>
                         <th></th>
                         <th></th>
                         <th></th>
@@ -1488,11 +1501,12 @@
                         d.product_search = ($('#product_filter').val() || '').trim();
                         d.prefix_id = $('#prefix_filter').val() || '';
                         d.document_type = $('#document_type_filter').val() || '';
+                        d.date_from = $('#date_from_filter').val() || '';
+                        d.date_to = $('#date_to_filter').val() || '';
                     }
                 },
-                order: [[0, 'desc']],
+                order: [[11, 'desc']],
                 columns: [
-                    { data: 'id' },
                     {
                         data: 'invoice_number',
                         render: function (data, type, row) {
@@ -1643,6 +1657,10 @@
             });
 
             $('#document_type_filter').on('change', function () {
+                table.draw();
+            });
+
+            $('#date_from_filter, #date_to_filter').on('change', function () {
                 table.draw();
             });
 
