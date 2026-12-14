@@ -114,10 +114,11 @@
     {{-- Tételek --}}
     <table class="items">
         <tr>
+            <th style="width: 20mm;">Kép</th>
             <th>Megnevezés</th>
-            <th class="num" style="width: 22mm;">Menny.</th>
-            <th class="num" style="width: 32mm;">Nettó egységár</th>
-            <th class="num" style="width: 32mm;">Bruttó összeg</th>
+            <th class="num" style="width: 20mm;">Menny.</th>
+            <th class="num" style="width: 30mm;">Nettó egységár</th>
+            <th class="num" style="width: 30mm;">Bruttó összeg</th>
         </tr>
         @foreach ($items as $idx => $item)
             @php
@@ -127,6 +128,11 @@
                 $totalGross += $lineGross;
             @endphp
             <tr class="{{ $idx % 2 === 1 ? 'alt' : '' }}">
+                <td style="text-align: center;">
+                    @if(!empty($item['image']))
+                        <img src="{{ $item['image'] }}" alt="" style="max-width: 16mm; max-height: 16mm;">
+                    @endif
+                </td>
                 <td class="item-title">{{ $item['title'] }}</td>
                 <td class="num">{{ $qty }} db</td>
                 <td class="num">{{ number_format($lineNetUnit, 0, ',', ' ') }} Ft</td>

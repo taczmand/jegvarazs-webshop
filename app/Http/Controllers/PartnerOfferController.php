@@ -121,6 +121,8 @@ class PartnerOfferController extends Controller
                 ? Product::query()->whereIn('id', $productIds)->pluck('title', 'id')->toArray()
                 : [];
 
+            $imagesById = $this->productImagesById($productIds);
+
             $pdfItems = [];
             foreach ($items as $i) {
                 $type = (string) ($i['type'] ?? 'custom');
@@ -139,6 +141,7 @@ class PartnerOfferController extends Controller
                         'title' => $title,
                         'quantity' => $qty,
                         'gross_price' => $grossPrice,
+                        'image' => $imagesById[$productId] ?? null,
                     ];
                     continue;
                 }
@@ -232,6 +235,8 @@ class PartnerOfferController extends Controller
                 ? Product::query()->whereIn('id', $productIds)->pluck('title', 'id')->toArray()
                 : [];
 
+            $imagesById = $this->productImagesById($productIds);
+
             $pdfItems = [];
 
             foreach ($items as $i) {
@@ -261,6 +266,7 @@ class PartnerOfferController extends Controller
                         'title' => $title,
                         'quantity' => $qty,
                         'gross_price' => $grossPrice,
+                        'image' => $imagesById[$productId] ?? null,
                     ];
 
                     continue;
@@ -315,6 +321,47 @@ class PartnerOfferController extends Controller
             \Log::error('Partner offer store failed', ['error' => $e->getMessage()]);
             return back()->withErrors(['message' => 'Hiba történt az ajánlat elkészítésekor.'])->withInput();
         }
+    }
+
+    /**
+     * Termékenként a fő fotó base64 data URI-ként (dompdf-hez).
+     *
+     * @param  \Illuminate\Support\Collection  $productIds
+     */
+    protected function productImagesById($productIds): array
+    {
+        if (!$productIds->count()) {
+            return [];
+        }
+
+        $result = [];
+
+        Product::query()
+            ->whereIn('id', $productIds)
+            ->with('photos')
+            ->get()
+            ->each(function ($product) use (&$result) {
+                $photo = $product->photos->firstWhere('is_main', true) ?? $product->photos->first();
+                if (!$photo || empty($photo->path)) {
+                    return;
+                }
+
+                $diskPath = ltrim((string) $photo->path, '/');
+                $fullPath = storage_path('app/public/' . $diskPath);
+
+                if (!is_file($fullPath)) {
+                    return;
+                }
+
+                $mime = mime_content_type($fullPath) ?: 'image/jpeg';
+                if (!str_starts_with((string) $mime, 'image/')) {
+                    return;
+                }
+
+                $result[$product->id] = 'data:' . $mime . ';base64,' . base64_encode(file_get_contents($fullPath));
+            });
+
+        return $result;
     }
 
     public function download($id)
