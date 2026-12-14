@@ -246,7 +246,7 @@ class WorksheetController extends Controller
         | WORKSHEETS
         |----------------------------------------------------------------------
         */
-        $worksheetTypes = ['worksheets', 'worksheets_szereles', 'worksheets_karbantartas', 'worksheets_felmeres'];
+        $worksheetTypes = ['worksheets', 'worksheets_szereles', 'worksheets_karbantartas', 'worksheets_felmeres', 'worksheets_javitas'];
 
         if (in_array($type, $worksheetTypes) || $type === 'all') {
 
@@ -267,6 +267,7 @@ class WorksheetController extends Controller
                         'worksheets_szereles' => 'szereles',
                         'worksheets_karbantartas' => 'karbantartas',
                         'worksheets_felmeres' => 'felmeres',
+                        'worksheets_javitas' => 'javitas',
                     ];
                     if (isset($mapping[$type])) {
                         $q->where('work_type', $mapping[$type]);

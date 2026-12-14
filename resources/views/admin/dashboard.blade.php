@@ -15,6 +15,7 @@
                     <option value="worksheets_szereles">Szerelés</option>
                     <option value="worksheets_karbantartas">Karbantartás</option>
                     <option value="worksheets_felmeres">Felmérés</option>
+                    <option value="worksheets_javitas">Javítás</option>
                     <option value="appointments">Időpontfoglalások</option>
                 </select>
                 <button class="btn btn-light" id="nextWeek">➡</button>
@@ -333,6 +334,9 @@
                                 break;
                             case 'Szerelés':
                                 typeIcon = '<i class="fas fa-cogs" title="Szerelés"></i>';
+                                break;
+                            case 'Javítás':
+                                typeIcon = '<i class="fas fa-wrench" title="Javítás"></i>';
                                 break;
                             default:
                                 typeIcon = '';

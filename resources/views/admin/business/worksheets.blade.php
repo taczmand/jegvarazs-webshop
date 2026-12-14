@@ -81,6 +81,7 @@
                             <option value="Karbantartás">Karbantartás</option>
                             <option value="Szerelés">Szerelés</option>
                             <option value="Felmérés">Felmérés</option>
+                            <option value="Javítás">Javítás</option>
                         </select>
                     </div>
 
@@ -198,6 +199,7 @@
                                                 <option value="Karbantartás">Karbantartás</option>
                                                 <option value="Szerelés">Szerelés</option>
                                                 <option value="Felmérés">Felmérés</option>
+                                                <option value="Javítás">Javítás</option>
                                             </select>
                                         </td>
                                     </tr>
