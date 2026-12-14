@@ -295,6 +295,7 @@
                     recipient_phone: field('recipient_phone'),
                     recipient_email: field('recipient_email'),
                     note: noteInput ? noteInput.value : null,
+                    tax_mode: field('tax_mode') || 'vatable',
                     items_json: document.getElementById('items_json').value,
                 }),
             });

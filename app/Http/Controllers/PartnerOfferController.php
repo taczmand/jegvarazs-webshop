@@ -74,6 +74,7 @@ class PartnerOfferController extends Controller
             'recipient_phone' => 'nullable|string|max:50',
             'recipient_email' => 'nullable|email|max:255',
             'note' => 'nullable|string|max:20000',
+            'tax_mode' => 'nullable|string|in:vatable,aam',
             'items_json' => 'required|string|max:200000',
         ]);
 
@@ -101,6 +102,9 @@ class PartnerOfferController extends Controller
                 'recipient_tax_number' => $request->input('recipient_tax_number') ?: null,
                 'recipient_phone' => $request->input('recipient_phone') ?: null,
                 'note' => $request->input('note') ?: null,
+                'tax_mode' => in_array($request->input('tax_mode'), ['vatable', 'aam'], true)
+                    ? $request->input('tax_mode')
+                    : 'vatable',
                 'sent_at' => null,
                 'pdf_path' => null,
             ]);
@@ -190,6 +194,7 @@ class PartnerOfferController extends Controller
             'recipient_tax_number' => 'nullable|string|max:255',
             'recipient_phone' => 'nullable|string|max:50',
             'note' => 'nullable|string|max:20000',
+            'tax_mode' => 'nullable|string|in:vatable,aam',
             'items_json' => 'required|string|max:200000',
         ]);
 
@@ -210,6 +215,7 @@ class PartnerOfferController extends Controller
                 'recipient_tax_number' => $validated['recipient_tax_number'] ?? null,
                 'recipient_phone' => $validated['recipient_phone'] ?? null,
                 'note' => $validated['note'] ?? null,
+                'tax_mode' => $validated['tax_mode'] ?? 'vatable',
                 'sent_at' => null,
                 'pdf_path' => null,
             ]);

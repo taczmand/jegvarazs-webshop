@@ -40,7 +40,8 @@
     $customer = $customer ?? null;
     $billing = $billing ?? null;
 
-    $vatRate = 0.27; // ÁFA
+    $isAam = ($offer->tax_mode ?? 'vatable') === 'aam';
+    $vatRate = $isAam ? 0.0 : 0.27; // ÁFA: alanyi adómentes esetén 0
     $issueDate = $offer->created_at ? \Carbon\Carbon::parse($offer->created_at) : \Carbon\Carbon::now();
     $validUntil = $issueDate->copy()->addDays(14);
     $offerNumber = $offer->id
@@ -149,10 +150,19 @@
                         <td class="totals-amount" style="border: none;">{{ number_format($totalNet, 0, ',', ' ') }} Ft</td>
                     </tr>
                     <tr>
-                        <td class="totals-label" style="border: none;">ÁFA ({{ (int) ($vatRate * 100) }}%)</td>
+                        <td class="totals-label" style="border: none;">
+                            @if($isAam)
+                                ÁFA (alanyi adómentes)
+                            @else
+                                ÁFA ({{ (int) ($vatRate * 100) }}%)
+                            @endif
+                        </td>
                         <td class="totals-amount" style="border: none;">{{ number_format($totalVat, 0, ',', ' ') }} Ft</td>
                     </tr>
                 </table>
+                @if($isAam)
+                    <div style="font-size: 10px; color: #6b7280; margin-top: 2px;">Alanyi adómentes (AAM) – ÁFA mentes</div>
+                @endif
                 <div class="grand">
                     <table style="width: 100%; border-collapse: collapse;">
                         <tr>
@@ -175,6 +185,9 @@
 
     <div style="margin-top: 10mm;">
         <p class="footer-note">Az árváltozás jogát fenntartjuk. Árajánlatunk a kiadástól számítva 14 napig érvényes!</p>
+        @if($isAam)
+            <p class="footer-note">Az árajánlat alanyi adómentes (AAM) adózás szerint készült, ÁFÁT nem tartalmaz.</p>
+        @endif
     </div>
 
 </div>
