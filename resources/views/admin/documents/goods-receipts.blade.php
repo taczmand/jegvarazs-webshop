@@ -37,6 +37,36 @@
             padding: .25rem .75rem;
             border-radius: .375rem;
         }
+        .item-drag-handle {
+            cursor: grab;
+            color: #adb5bd;
+            padding: 4px 2px;
+            user-select: none;
+            touch-action: none;
+        }
+        .item-drag-handle:hover {
+            color: #495057;
+        }
+        .item-drag-handle:active {
+            cursor: grabbing;
+        }
+        #items_table tbody tr.drag-over td {
+            background: #e7f1ff;
+        }
+        #items_table tbody tr.dragging {
+            opacity: 0.85;
+        }
+        #items_table tbody tr.dragging td {
+            border-top: 2px solid #0d6efd !important;
+            border-bottom: 2px solid #0d6efd !important;
+            background: #e7f1ff;
+        }
+        #items_table tbody tr.dragging td:first-child {
+            border-left: 2px solid #0d6efd !important;
+        }
+        #items_table tbody tr.dragging td:last-child {
+            border-right: 2px solid #0d6efd !important;
+        }
     </style>
 
     <div class="container-fluid px-0">
@@ -560,7 +590,7 @@
                                 <input type="text" class="form-control form-control-sm item-unit" value="${escapeHtml(row.unit || 'db')}">
                             </td>
                             <td class="text-end">
-                                <input type="number" step="1" class="form-control form-control-sm item-unit-net d-inline-block" style="width: 80px;" value="" min="0">
+                                <input type="number" step="1" class="form-control form-control-sm item-unit-net d-inline-block" style="width: 80px;" value="${escapeHtml(row.unit_net_price ?? '')}" min="0">
                                 <div class="item-price-warn text-danger fw-semibold" style="font-size: 0.65rem; line-height: 1.1;${priceHigher ? '' : ' display: none;'}">${priceHigher ? `Beállított: ${fmtMoney(currentNet)} Ft — túllépve` : ''}</div>
                             </td>
                             <td class="text-end">
@@ -568,7 +598,8 @@
                             </td>
                             <td class="text-end item-net-cell"></td>
                             <td class="text-end item-gross-cell">${fmtMoney(gross)}</td>
-                            <td class="text-end">
+                            <td class="text-end" style="white-space: nowrap;">
+                                <span class="item-drag-handle me-3" draggable="true" title="Húzd a sorrend módosításához"><i class="fas fa-grip-vertical"></i></span>
                                 <button type="button" class="btn btn-sm btn-outline-danger item-remove">×</button>
                             </td>
                         </tr>
@@ -581,6 +612,66 @@
             function syncItemsJson() {
                 $('#items_json').val(JSON.stringify(items));
             }
+
+            // Tételsorok átrendezése drag and droppal (csak kliens oldalon, a mentéskor az aktuális sorrend kerül az items_json-be)
+            (function initItemDragAndDrop() {
+                const tbody = document.querySelector('#items_table tbody');
+                if (!tbody) return;
+
+                let dragIdx = null;
+
+                tbody.addEventListener('dragstart', function (e) {
+                    const row = e.target.closest('tr[data-idx]');
+                    if (!row) return;
+
+                    dragIdx = parseInt(row.dataset.idx, 10);
+                    row.classList.add('dragging');
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('text/plain', String(dragIdx));
+
+                    // Az egész sor legyen a drag kép, ne csak a fogópont ikon
+                    const rect = row.getBoundingClientRect();
+                    e.dataTransfer.setDragImage(row, e.clientX - rect.left, e.clientY - rect.top);
+                });
+
+                tbody.addEventListener('dragend', function () {
+                    dragIdx = null;
+                    tbody.querySelectorAll('tr').forEach(tr => tr.classList.remove('dragging', 'drag-over'));
+                });
+
+                tbody.addEventListener('dragover', function (e) {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+
+                    const row = e.target.closest('tr[data-idx]');
+                    tbody.querySelectorAll('tr.drag-over').forEach(tr => tr.classList.remove('drag-over'));
+                    if (row && parseInt(row.dataset.idx, 10) !== dragIdx) {
+                        row.classList.add('drag-over');
+                    }
+                });
+
+                tbody.addEventListener('drop', function (e) {
+                    e.preventDefault();
+
+                    const targetRow = e.target.closest('tr[data-idx]');
+                    tbody.querySelectorAll('tr.drag-over').forEach(tr => tr.classList.remove('drag-over'));
+
+                    if (dragIdx === null || !targetRow) return;
+
+                    const targetIdx = parseInt(targetRow.dataset.idx, 10);
+                    if (isNaN(targetIdx) || targetIdx === dragIdx) return;
+
+                    // Az items tömb átrendezése
+                    const [moved] = items.splice(dragIdx, 1);
+                    items.splice(targetIdx, 0, moved);
+
+                    dragIdx = null;
+
+                    renderItems();
+                    syncItemsJson();
+                    scheduleDraftAutoSave();
+                });
+            })();
 
             function addQuickProductAsItem(p) {
                 const vatPercent = Number(p.tax_value ?? 0);

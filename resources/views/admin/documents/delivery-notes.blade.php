@@ -37,6 +37,36 @@
             padding: .25rem .75rem;
             border-radius: .375rem;
         }
+        .item-drag-handle {
+            cursor: grab;
+            color: #adb5bd;
+            padding: 4px 2px;
+            user-select: none;
+            touch-action: none;
+        }
+        .item-drag-handle:hover {
+            color: #495057;
+        }
+        .item-drag-handle:active {
+            cursor: grabbing;
+        }
+        #delivery_note_items_table tbody tr.drag-over td {
+            background: #e7f1ff;
+        }
+        #delivery_note_items_table tbody tr.dragging {
+            opacity: 0.85;
+        }
+        #delivery_note_items_table tbody tr.dragging td {
+            border-top: 2px solid #0d6efd !important;
+            border-bottom: 2px solid #0d6efd !important;
+            background: #e7f1ff;
+        }
+        #delivery_note_items_table tbody tr.dragging td:first-child {
+            border-left: 2px solid #0d6efd !important;
+        }
+        #delivery_note_items_table tbody tr.dragging td:last-child {
+            border-right: 2px solid #0d6efd !important;
+        }
     </style>
 
     <div class="container-fluid px-0">
@@ -1372,7 +1402,8 @@
                             <td style="width: 120px;">
                                 <input type="number" step="0.01" class="form-control form-control-sm text-end item-gross-price" value="${escapeHtml(item.gross_price ?? '')}">
                             </td>
-                            <td class="text-center" style="width: 44px;">
+                            <td class="text-center" style="width: 70px; white-space: nowrap;">
+                                <span class="item-drag-handle me-3" draggable="true" title="Húzd a sorrend módosításához"><i class="fas fa-grip-vertical"></i></span>
                                 <button type="button" class="btn btn-sm btn-outline-danger item-remove" title="Tétel törlése">&times;</button>
                             </td>
                         </tr>`
@@ -1385,6 +1416,65 @@
             function syncItemsJson() {
                 $('#items_json').val(JSON.stringify(items));
             }
+
+            // Tételsorok átrendezése drag and droppal (csak kliens oldalon, a mentéskor az aktuális sorrend kerül az items_json-be)
+            (function initItemDragAndDrop() {
+                const tbody = document.querySelector('#delivery_note_items_table tbody');
+                if (!tbody) return;
+
+                let dragIdx = null;
+
+                tbody.addEventListener('dragstart', function (e) {
+                    const row = e.target.closest('tr[data-idx]');
+                    if (!row) return;
+
+                    dragIdx = parseInt(row.dataset.idx, 10);
+                    row.classList.add('dragging');
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('text/plain', String(dragIdx));
+
+                    // Az egész sor legyen a drag kép, ne csak a fogópont ikon
+                    const rect = row.getBoundingClientRect();
+                    e.dataTransfer.setDragImage(row, e.clientX - rect.left, e.clientY - rect.top);
+                });
+
+                tbody.addEventListener('dragend', function () {
+                    dragIdx = null;
+                    tbody.querySelectorAll('tr').forEach(tr => tr.classList.remove('dragging', 'drag-over'));
+                });
+
+                tbody.addEventListener('dragover', function (e) {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+
+                    const row = e.target.closest('tr[data-idx]');
+                    tbody.querySelectorAll('tr.drag-over').forEach(tr => tr.classList.remove('drag-over'));
+                    if (row && parseInt(row.dataset.idx, 10) !== dragIdx) {
+                        row.classList.add('drag-over');
+                    }
+                });
+
+                tbody.addEventListener('drop', function (e) {
+                    e.preventDefault();
+
+                    const targetRow = e.target.closest('tr[data-idx]');
+                    tbody.querySelectorAll('tr.drag-over').forEach(tr => tr.classList.remove('drag-over'));
+
+                    if (dragIdx === null || !targetRow) return;
+
+                    const targetIdx = parseInt(targetRow.dataset.idx, 10);
+                    if (isNaN(targetIdx) || targetIdx === dragIdx) return;
+
+                    // Az items tömb átrendezése
+                    const [moved] = items.splice(dragIdx, 1);
+                    items.splice(targetIdx, 0, moved);
+
+                    dragIdx = null;
+
+                    renderItems();
+                    syncItemsJson();
+                });
+            })();
 
             function formatMoney(value) {
                 const n = Number(value);
