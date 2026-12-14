@@ -43,7 +43,31 @@
                 @forelse($offers as $offer)
                     <tr>
                         <td><strong>#{{ $offer->id }}</strong></td>
-                        <td>{{ $offer->title }}</td>
+                        <td>
+                            {{ $offer->title }}
+                            @php
+                                $thumbnails = collect($offer->items ?? [])
+                                    ->map(function ($item) {
+                                        $product = $item->product;
+                                        if (!$product) {
+                                            return null;
+                                        }
+                                        $photo = $product->photos->firstWhere('is_main', true) ?? $product->photos->first();
+                                        return $photo && $photo->path ? asset('storage/' . ltrim($photo->path, '/')) : null;
+                                    })
+                                    ->filter()
+                                    ->unique()
+                                    ->take(8)
+                                    ->values();
+                            @endphp
+                            @if($thumbnails->isNotEmpty())
+                                <div class="d-flex flex-wrap align-items-center mt-1" style="gap: 4px;">
+                                    @foreach($thumbnails as $thumb)
+                                        <img src="{{ $thumb }}" alt="" style="width: 36px; height: 36px; object-fit: contain; border: 1px solid #e5e7eb; border-radius: 4px; background: #fff; padding: 2px;">
+                                    @endforeach
+                                </div>
+                            @endif
+                        </td>
                         <td>{{ $offer->recipient_email }}</td>
                         <td>{{ $offer->sent_at ? \Carbon\Carbon::parse($offer->sent_at)->format('Y.m.d H:i') : '-' }}</td>
                         <td>{{ $offer->created_at ? \Carbon\Carbon::parse($offer->created_at)->format('Y.m.d H:i') : '-' }}</td>

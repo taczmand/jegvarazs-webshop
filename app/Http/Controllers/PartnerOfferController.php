@@ -20,6 +20,7 @@ class PartnerOfferController extends Controller
 
         $offers = PartnerOffer::query()
             ->where('customer_id', $customer->id)
+            ->with(['items.product.photos'])
             ->orderByDesc('id')
             ->get();
 
@@ -43,6 +44,7 @@ class PartnerOfferController extends Controller
 
         $products = Product::query()
             ->select(['id', 'title', 'gross_price'])
+            ->with('photos')
             ->when($q !== '', function ($query) use ($q) {
                 $query->where('title', 'like', "%{$q}%");
             })
@@ -50,10 +52,13 @@ class PartnerOfferController extends Controller
             ->limit(30)
             ->get()
             ->map(function ($p) {
+                $photo = $p->photos->firstWhere('is_main', true) ?? $p->photos->first();
+
                 return [
                     'id' => $p->id,
                     'title' => $p->title,
                     'gross_price' => (float) $p->gross_price,
+                    'image_url' => $photo && $photo->path ? asset('storage/' . ltrim($photo->path, '/')) : null,
                 ];
             })
             ->values();

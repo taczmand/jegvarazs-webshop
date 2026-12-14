@@ -89,6 +89,7 @@
                         <table class="table table-bordered align-middle" id="itemsTable">
                             <thead class="table-light">
                             <tr>
+                                <th style="width:56px"></th>
                                 <th>Tétel</th>
                                 <th style="width:120px">Menny.</th>
                                 <th style="width:180px">Br. egységár (Ft)</th>
@@ -138,8 +139,12 @@
         const tbody = document.querySelector('#itemsTable tbody');
         tbody.innerHTML = items.map((it, idx) => {
             const title = escapeHtml(it.title || '');
+            const thumb = it.image_url
+                ? `<img src="${escapeHtml(it.image_url)}" alt="" style="width:40px; height:40px; object-fit:contain;">`
+                : '';
             return `
                 <tr data-idx="${idx}">
+                    <td style="width:56px; text-align:center;">${thumb}</td>
                     <td>${title}${it.type === 'product' ? ' <span class="badge badge-info">termék</span>' : ' <span class="badge badge-secondary">egyedi</span>'}</td>
                     <td><input type="number" class="form-control item-qty" min="1" value="${it.quantity || 1}"></td>
                     <td><input type="number" class="form-control item-price" min="0" step="0.01" value="${it.gross_price ?? 0}"></td>
@@ -188,11 +193,17 @@
                 const products = Array.isArray(payload.products) ? payload.products : [];
 
                 resultsEl.innerHTML = products.map(p => {
+                    const thumb = p.image_url
+                        ? `<img src="${escapeHtml(p.image_url)}" alt="" style="width:42px; height:42px; object-fit:contain; flex-shrink:0;">`
+                        : `<div style="width:42px; height:42px; flex-shrink:0;"></div>`;
                     return `
-                        <button type="button" class="list-group-item list-group-item-action product-pick" data-id="${p.id}" data-title="${escapeHtml(p.title)}" data-price="${p.gross_price}">
-                            <div class="d-flex justify-content-between">
-                                <div>${escapeHtml(p.title)}</div>
-                                <div><strong>${Number(p.gross_price || 0).toFixed(0)} Ft</strong></div>
+                        <button type="button" class="list-group-item list-group-item-action product-pick" data-id="${p.id}" data-title="${escapeHtml(p.title)}" data-price="${p.gross_price}" data-image="${escapeHtml(p.image_url || '')}">
+                            <div class="d-flex align-items-center" style="gap:.5rem;">
+                                ${thumb}
+                                <div class="d-flex justify-content-between flex-grow-1">
+                                    <div>${escapeHtml(p.title)}</div>
+                                    <div><strong>${Number(p.gross_price || 0).toFixed(0)} Ft</strong></div>
+                                </div>
                             </div>
                         </button>
                     `;
