@@ -228,6 +228,12 @@
                         </select>
                     </div>
 
+                    <div class="filter-group ms-auto">
+                        <button type="button" class="btn btn-success" id="exportExcelButton" title="A szűrőfeltételeknek megfelelő számlák exportálása Excelbe">
+                            <i class="fas fa-file-excel me-1"></i> Excel export
+                        </button>
+                    </div>
+
                 </div>
 
                 <table class="table table-bordered display responsive nowrap" id="adminTable" style="width:100%">
@@ -1662,6 +1668,51 @@
 
             $('#date_from_filter, #date_to_filter').on('change', function () {
                 table.draw();
+            });
+
+            $('#exportExcelButton').on('click', function () {
+                const params = new URLSearchParams();
+
+                const getColumnFilter = function (col) {
+                    return ($(`.filter-input[data-column="${col}"]`).val() || '').trim();
+                };
+
+                const invoiceNumber = getColumnFilter(0);
+                if (invoiceNumber !== '') params.set('invoice_number', invoiceNumber);
+
+                const partnerName = getColumnFilter(1);
+                if (partnerName !== '') params.set('partner_name', partnerName);
+
+                const paymentMethod = getColumnFilter(2);
+                if (paymentMethod !== '') params.set('payment_method', paymentMethod);
+
+                const paymentStatus = getColumnFilter(8);
+                if (paymentStatus !== '') params.set('payment_status', paymentStatus);
+
+                const status = getColumnFilter(7);
+                if (status !== '') params.set('status', status);
+
+                const invoiceType = getColumnFilter(9);
+                if (invoiceType !== '') params.set('invoice_type', invoiceType);
+
+                const productSearch = ($('#product_filter').val() || '').trim();
+                if (productSearch !== '') params.set('product_search', productSearch);
+
+                const prefixId = $('#prefix_filter').val() || '';
+                if (prefixId !== '') params.set('prefix_id', prefixId);
+
+                const documentType = $('#document_type_filter').val() || '';
+                if (documentType !== '') params.set('document_type', documentType);
+
+                const dateFrom = $('#date_from_filter').val() || '';
+                if (dateFrom !== '') params.set('date_from', dateFrom);
+
+                const dateTo = $('#date_to_filter').val() || '';
+                if (dateTo !== '') params.set('date_to', dateTo);
+
+                const baseUrl = `{{ route('admin.documents.sales-invoices.export') }}`;
+                const qs = params.toString();
+                window.location.href = qs ? `${baseUrl}?${qs}` : baseUrl;
             });
 
             $('#adminTable').on('click', '.delete', async function () {

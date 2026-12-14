@@ -84,9 +84,9 @@ class SalesInvoiceController extends Controller
         ]);
     }
 
-    public function data()
+    private function baseInvoiceQuery()
     {
-        $invoices = SalesInvoice::query()->select([
+        return SalesInvoice::query()->select([
             'id',
             'company_id',
             'invoice_number',
@@ -110,7 +110,10 @@ class SalesInvoiceController extends Controller
             'created_at as created',
             'updated_at as updated',
         ]);
+    }
 
+    private function applyCommonFilters($invoices)
+    {
         $productSearch = trim((string) request()->input('product_search', ''));
         if ($productSearch !== '') {
             $like = '%' . addcslashes($productSearch, '\\%_') . '%';
@@ -147,6 +150,68 @@ class SalesInvoiceController extends Controller
         if ($dateTo !== '') {
             $invoices->whereDate('issued_at', '<=', $dateTo);
         }
+
+        return $invoices;
+    }
+
+    public function export()
+    {
+        $user = auth('admin')->user();
+        if (!$user || !$user->can('view-sales-invoices')) {
+            abort(403);
+        }
+
+        $invoices = $this->applyCommonFilters($this->baseInvoiceQuery());
+
+        $invoiceNumber = trim((string) request()->input('invoice_number', ''));
+        if ($invoiceNumber !== '') {
+            $like = '%' . addcslashes($invoiceNumber, '\\%_') . '%';
+            $invoices->where('invoice_number', 'like', $like);
+        }
+
+        $partnerName = trim((string) request()->input('partner_name', ''));
+        if ($partnerName !== '') {
+            $like = '%' . addcslashes($partnerName, '\\%_') . '%';
+            $invoices->where('partner_name', 'like', $like);
+        }
+
+        $paymentMethod = trim((string) request()->input('payment_method', ''));
+        if ($paymentMethod !== '') {
+            $invoices->where('payment_method', '=', $paymentMethod);
+        }
+
+        $status = trim((string) request()->input('status', ''));
+        if ($status !== '') {
+            $invoices->where('status', '=', $status);
+        }
+
+        $paymentStatus = trim((string) request()->input('payment_status', ''));
+        if ($paymentStatus === 'overdue') {
+            $invoices->where('status', '=', 'issued')
+                ->whereIn('payment_status', ['unpaid', 'partially_paid'])
+                ->whereDate('due_at', '<', now()->toDateString());
+        } elseif ($paymentStatus !== '') {
+            $invoices->where('payment_status', '=', $paymentStatus);
+        }
+
+        $invoiceType = trim((string) request()->input('invoice_type', ''));
+        if ($invoiceType !== '') {
+            $invoices->where('invoice_type', '=', $invoiceType);
+        }
+
+        $rows = $invoices->orderByDesc('issued_at')->orderByDesc('id')->get();
+
+        $fileName = 'kimeno_szamlak_' . now()->format('Ymd_His') . '.xlsx';
+
+        return \Maatwebsite\Excel\Facades\Excel::download(
+            new \App\Exports\SalesInvoicesExport($rows),
+            $fileName
+        );
+    }
+
+    public function data()
+    {
+        $invoices = $this->applyCommonFilters($this->baseInvoiceQuery());
 
         return DataTables::of($invoices)
             ->filterColumn('id', function ($query, $keyword) {

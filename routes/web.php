@@ -409,6 +409,7 @@ Route::get('/automatizacio/jogosultsagok/szinkron', function (Request $request, 
             // Kimenő számlák
             Route::get('/bizonylatok/kimeno-szamlak', [SalesInvoiceController::class, 'index'])->name('documents.sales-invoices.index');
             Route::get('/bizonylatok/kimeno-szamlak/data', [SalesInvoiceController::class, 'data'])->name('documents.sales-invoices.data');
+            Route::get('/bizonylatok/kimeno-szamlak/export', [SalesInvoiceController::class, 'export'])->name('documents.sales-invoices.export');
             Route::get('/bizonylatok/kimeno-szamlak/{id}', [SalesInvoiceController::class, 'show'])->name('documents.sales-invoices.show');
             Route::get('/bizonylatok/kimeno-szamlak/{id}/pdf', [SalesInvoiceController::class, 'pdf'])->name('documents.sales-invoices.pdf');
             Route::post('/bizonylatok/kimeno-szamlak/{id}/storno', [SalesInvoiceController::class, 'storno'])->name('documents.sales-invoices.storno');
