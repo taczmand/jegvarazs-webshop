@@ -30,7 +30,6 @@
     @endphp
 
     @include('partials.breadcrumbs', ['breadcrumbs' => $breadcrumbs])
-    @inject('stockHelper', 'App\Helpers\StockStatusHelper')
     @inject('qdService', 'App\Services\Pricing\QuantityDiscountService')
 
 
@@ -193,11 +192,10 @@
 
                         @php
                             $description = strip_tags($product->description);
-                            $isInStockFlag = (int) ($product->in_stock ?? 0) === 1;
+                            $isInStockFlag = (bool) ($product->in_stock ?? false);
                             $status = $isInStockFlag
                                 ? ['name' => 'Raktáron', 'slug' => 'in_stock', 'color' => 'success']
-                                : ($stockHelper::resolve((int) ($product->stock ?? 0))
-                                    ?? ['name' => 'Nincs raktáron', 'slug' => 'out_of_stock', 'color' => 'danger']);
+                                : ['name' => 'Érdeklődjön', 'slug' => 'backorder', 'color' => 'warning'];
 
                             // Ha a szöveg 500 karakternél hosszabb
                             if (strlen($description) > 500) {

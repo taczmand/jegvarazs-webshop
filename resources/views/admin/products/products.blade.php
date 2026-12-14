@@ -161,10 +161,6 @@
                                     <div class="col-md-6">
                                         <div class="row mb-3">
                                             <div class="col-md-6">
-                                                <label class="form-label">Készlet (kivezetésre kerül hamarosan)*</label>
-                                                <input type="number" class="form-control" name="stock" id="stock" required>
-                                            </div>
-                                            <div class="col-md-6">
                                                 <label class="form-label">Kiszerelési mennyiség*</label>
                                                 <input type="number" class="form-control" name="unit_qty" id="unit_qty" value="1" required>
                                             </div>
@@ -420,7 +416,6 @@
                 'barcode': 'Vonalkód',
                 'gross_price': 'Bruttó ár',
                 'partner_gross_price': 'Partner bruttó ár',
-                'stock': 'Készlet',
                 'unit_qty': 'Kiszerelési mennyiség',
                 'status': 'Státusz',
                 'description': 'Leírás',
@@ -777,7 +772,6 @@
                     $('#barcode').val(product.barcode);
                     $('#gross_price').val(product.gross_price);
                     $('#partner_gross_price').val(product.partner_gross_price);
-                    $('#stock').val(product.stock);
                     $('#in_stock').prop('checked', product.in_stock === undefined ? true : !!product.in_stock);
                     $('#stock_tracking').prop('checked', product.stock_tracking === undefined ? true : !!product.stock_tracking);
                     $('#favorite').prop('checked', !!product.favorite);

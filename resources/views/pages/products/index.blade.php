@@ -7,7 +7,6 @@
 
 @section('content')
     @include('partials.breadcrumbs', ['breadcrumbs' => $breadcrumbs])
-    @inject('stockHelper', 'App\Helpers\StockStatusHelper')
     @inject('qdService', 'App\Services\Pricing\QuantityDiscountService')
 
     <div class="container">
@@ -247,11 +246,10 @@
                             @endif
                             @forelse($products as $product)
                                 @php
-                                    $isInStockFlag = (int) ($product->in_stock ?? 0) === 1;
+                                    $isInStockFlag = (bool) ($product->in_stock ?? false);
                                     $status = $isInStockFlag
                                         ? ['name' => 'Raktáron', 'slug' => 'in_stock', 'color' => 'success']
-                                        : ($stockHelper::resolve((int) ($product->stock ?? 0))
-                                            ?? ['name' => 'Nincs raktáron', 'slug' => 'out_of_stock', 'color' => 'danger']);
+                                        : ['name' => 'Érdeklődjön', 'slug' => 'backorder', 'color' => 'warning'];
                                     $mainPhoto = $product->photos->firstWhere('is_main', true);
 
                                     $fullSlug = $product->category ? $product->category->getFullSlug() . '/' . $product->slug : $product->slug;
