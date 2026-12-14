@@ -189,7 +189,7 @@
                                                     <select name="status" class="form-select" id="order_status">
                                                         <option value="pending">Függőben</option>
                                                         <option value="processing">Folyamatban</option>
-                                                        <option value="completed">Befejezve</option>
+                                                        <option value="completed" id="order_status_completed_option">Teljesítve</option>
                                                         <option value="cancelled">Törölve</option>
                                                     </select>
                                             </tr>
@@ -559,6 +559,11 @@
                 $('#order_comment').val(order_data.comment || '');
                 $('#order_status').val(order_data.status || 'pending');
                 $('#order_payment_status').val(order_data.payment_status || 'pending');
+
+                const hasInvoice = !!order_data.has_issued_invoice;
+                const completedOption = $('#order_status_completed_option');
+                completedOption.prop('disabled', !hasInvoice);
+                completedOption.text(hasInvoice ? 'Teljesítve' : 'Teljesítve (számla szükséges)');
             }
 
             let createMode = false;
@@ -596,6 +601,10 @@
                 $('#order_status').val('pending');
                 $('#order_payment_status').val('pending');
                 $('#payment_method_select').val('cash');
+
+                const completedOption = $('#order_status_completed_option');
+                completedOption.prop('disabled', true);
+                completedOption.text('Teljesítve (számla szükséges)');
 
                 customerShippingAddresses = [];
                 customerBillingAddresses = [];

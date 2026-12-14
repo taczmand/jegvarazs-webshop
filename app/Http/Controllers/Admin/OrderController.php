@@ -32,6 +32,12 @@ class OrderController extends Controller
             return response()->json(['message' => 'Nincs jogosultságod rendelést létrehozni.'], 403);
         }
 
+        if ($request->input('status') === 'completed') {
+            return response()->json([
+                'message' => 'Új rendelés nem hozható létre Teljesítve státusszal, mert még nem tartozik hozzá számla.',
+            ], 422);
+        }
+
         $data = $request->validate([
             'status' => 'nullable|string|max:50',
             'payment_status' => 'string|max:50',
@@ -493,6 +499,8 @@ class OrderController extends Controller
             ])->values()->all());
         }
 
+        $order->setAttribute('has_issued_invoice', $this->hasIssuedInvoice($order));
+
         return $order;
     }
 
@@ -547,6 +555,12 @@ class OrderController extends Controller
         ]);
 
         $order = Order::with(['items', 'customer'])->findOrFail($id);
+
+        if (($data['status'] ?? null) === 'completed' && $order->status !== 'completed' && !$this->hasIssuedInvoice($order)) {
+            return response()->json([
+                'message' => 'A rendelés csak akkor állítható Teljesítve státuszra, ha már tartozik hozzá kiállított számla.',
+            ], 422);
+        }
 
         return DB::transaction(function () use ($order, $data, $request) {
             $order->status = $data['status'] ?? $order->status;
@@ -809,6 +823,18 @@ class OrderController extends Controller
         $groupDiscounted = (float) max(0, round($base * (1 - $groupPercent / 100), 2));
 
         return (float) min((float) $productDiscounted, $groupDiscounted);
+    }
+
+    /**
+     * Megnézi, hogy a rendeléshez tartozik-e kiállított (nem sztornó/javító) számla.
+     */
+    private function hasIssuedInvoice(Order $order): bool
+    {
+        return $order->salesInvoices()
+            ->where('status', 'issued')
+            ->whereNotIn('invoice_type', ['storno', 'correction'])
+            ->whereNotIn('document_type', ['storno', 'corrective'])
+            ->exists();
     }
 
     public function destroy($id)
