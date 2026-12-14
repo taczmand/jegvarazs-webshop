@@ -695,9 +695,7 @@
                 }
 
                 const src = `{{ route('admin.documents.sales-invoices.pdf', ['id' => '__ID__']) }}`.replace('__ID__', String(invoiceId));
-                $('#sales_invoice_preview_iframe').attr('src', src);
-                setPreviewModalFooterVisible(false);
-                if (previewModal) previewModal.show();
+                window.open(src, '_blank');
             });
 
             const invoicePairPopup = document.getElementById('invoicePairPopup');
@@ -713,9 +711,7 @@
 
                 if (hasPdf) {
                     const src = `{{ route('admin.documents.sales-invoices.pdf', ['id' => '__ID__']) }}`.replace('__ID__', invoiceId);
-                    $('#sales_invoice_preview_iframe').attr('src', src);
-                    setPreviewModalFooterVisible(false);
-                    if (previewModal) previewModal.show();
+                    window.open(src, '_blank');
                     return;
                 }
 
