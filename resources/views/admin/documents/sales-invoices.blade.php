@@ -1572,14 +1572,28 @@
             });
 
             table.on('draw.dt', function () {
-                const sumColumn = (index) => table.column(index, { page: 'current' }).data().toArray()
-                    .reduce((acc, v) => {
-                        const n = Number(String(v).replace(/[^\d-]/g, ''));
-                        return acc + (Number.isFinite(n) ? n : 0);
-                    }, 0);
+                const parseAmount = (v) => {
+                    const n = Number(String(v).replace(/[^\d-]/g, ''));
+                    return Number.isFinite(n) ? n : 0;
+                };
 
-                $('#invoices_gross_sum').text(`${Math.round(sumColumn(6)).toLocaleString('hu-HU')} Ft`);
-                $('#invoices_outstanding_sum').text(`${Math.round(sumColumn(7)).toLocaleString('hu-HU')} Ft`);
+                let grossSum = 0;
+                let outstandingSum = 0;
+
+                table.rows({ page: 'current' }).data().each(function (row) {
+                    grossSum += parseAmount(row.gross_total);
+
+                    const isStorno = row.document_type === 'storno' || !!row.storno_of_sales_invoice_id;
+                    const isCancelled = row.status_key === 'cancelled';
+
+                    // Sztornó számla és a sztornózott forrás számla kintlevősége nem számít
+                    if (!isStorno && !isCancelled) {
+                        outstandingSum += parseAmount(row.outstanding_amount);
+                    }
+                });
+
+                $('#invoices_gross_sum').text(`${Math.round(grossSum).toLocaleString('hu-HU')} Ft`);
+                $('#invoices_outstanding_sum').text(`${Math.round(outstandingSum).toLocaleString('hu-HU')} Ft`);
             });
 
             $('.filter-input').on('change keyup', function () {
