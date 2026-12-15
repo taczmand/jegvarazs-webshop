@@ -27,8 +27,50 @@
             <a href="{{ route('partner.offers.create') }}" class="site-btn">+ Új ajánlat</a>
         </div>
 
+        <style>
+            @media (max-width: 768px) {
+                .offers-table thead {
+                    display: none;
+                }
+                .offers-table,
+                .offers-table tbody,
+                .offers-table tr,
+                .offers-table td {
+                    display: block;
+                    width: 100%;
+                }
+                .offers-table tr {
+                    margin-bottom: 1rem;
+                    border: 1px solid #dee2e6;
+                    border-radius: 6px;
+                    overflow: hidden;
+                }
+                .offers-table td {
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    gap: 1rem;
+                    border: none;
+                    border-bottom: 1px solid #f0f0f0;
+                    text-align: right;
+                }
+                .offers-table td:last-child {
+                    border-bottom: none;
+                }
+                .offers-table td::before {
+                    content: attr(data-label);
+                    font-weight: 700;
+                    text-align: left;
+                    flex-shrink: 0;
+                }
+                .offers-table td .d-flex {
+                    justify-content: flex-end;
+                }
+            }
+        </style>
+
         <div class="table-responsive">
-            <table class="table table-bordered table-hover align-middle">
+            <table class="table table-bordered table-hover align-middle offers-table">
                 <thead class="table-light">
                 <tr>
                     <th>ID</th>
@@ -42,8 +84,8 @@
                 <tbody>
                 @forelse($offers as $offer)
                     <tr>
-                        <td><strong>#{{ $offer->id }}</strong></td>
-                        <td>
+                        <td data-label="ID"><strong>#{{ $offer->id }}</strong></td>
+                        <td data-label="Cím">
                             {{ $offer->title }}
                             @php
                                 $thumbnails = collect($offer->items ?? [])
@@ -68,10 +110,10 @@
                                 </div>
                             @endif
                         </td>
-                        <td>{{ $offer->recipient_email }}</td>
-                        <td>{{ $offer->sent_at ? \Carbon\Carbon::parse($offer->sent_at)->format('Y.m.d H:i') : '-' }}</td>
-                        <td>{{ $offer->created_at ? \Carbon\Carbon::parse($offer->created_at)->format('Y.m.d H:i') : '-' }}</td>
-                        <td>
+                        <td data-label="Címzett e-mail">{{ $offer->recipient_email }}</td>
+                        <td data-label="Küldve">{{ $offer->sent_at ? \Carbon\Carbon::parse($offer->sent_at)->format('Y.m.d H:i') : '-' }}</td>
+                        <td data-label="Létrehozva">{{ $offer->created_at ? \Carbon\Carbon::parse($offer->created_at)->format('Y.m.d H:i') : '-' }}</td>
+                        <td data-label="Letöltés">
                             @if($offer->pdf_path)
                                 <a class="site-btn" href="{{ route('partner.offers.download', ['id' => $offer->id]) }}">PDF letöltés</a>
                             @else
