@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 
 class ProductGroupQuantityDiscountService
 {
-    public function percentForCart(Product $product, int $cartId): float
+    public function percentForCart(Product $product, int $cartId, ?int $maxQuantity = null): float
     {
         $quantitiesByProductId = CartItem::query()
             ->where('cart_id', $cartId)
@@ -19,7 +19,7 @@ class ProductGroupQuantityDiscountService
             ->pluck('total_qty', 'product_id')
             ->all();
 
-        return $this->percentForQuantities($product, $quantitiesByProductId);
+        return $this->percentForQuantities($product, $quantitiesByProductId, $maxQuantity);
     }
 
     /**
@@ -29,7 +29,7 @@ class ProductGroupQuantityDiscountService
      *
      * @param array<int|string, int|float|string> $quantitiesByProductId
      */
-    public function percentForQuantities(Product $product, array $quantitiesByProductId): float
+    public function percentForQuantities(Product $product, array $quantitiesByProductId, ?int $maxQuantity = null): float
     {
         $groupIds = $product->productGroups()->pluck('product_groups.id')->all();
         if (count($groupIds) === 0) {
@@ -47,6 +47,10 @@ class ProductGroupQuantityDiscountService
         $quantitiesByProductId = collect($quantitiesByProductId)
             ->mapWithKeys(fn ($qty, $productId) => [(int) $productId => (int) $qty])
             ->filter(fn ($qty, $productId) => $qty > 0 && $productId !== 1)
+            ->when(
+                $maxQuantity !== null && $maxQuantity > 0,
+                fn ($collection) => $collection->map(fn ($qty) => min((int) $qty, (int) $maxQuantity))
+            )
             ->all();
 
         if (count($quantitiesByProductId) === 0) {

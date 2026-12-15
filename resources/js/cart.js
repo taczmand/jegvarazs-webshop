@@ -35,7 +35,11 @@ async function addToCart(productId, quantity = 1) {
 
         const res = await response.json();
         if (res.result === 'success') {
-            showToast('A termék kosárba került!', 'success');
+            if (res.limited) {
+                showToast(res.message || 'A mennyiség a maximumra lett korlátozva.', 'error');
+            } else {
+                showToast('A termék kosárba került!', 'success');
+            }
 
             if (typeof fbq === 'function') {
                 fbq('track', 'AddToCart', {
@@ -105,7 +109,11 @@ async function changeQuantity(itemId, quantity) {
 
         const res = await response.json();
         if (res.result === 'success') {
-            showToast('A mennyiség frissítve!', 'success');
+            if (res.limited) {
+                showToast(res.message || 'A mennyiség a maximumra lett korlátozva.', 'error');
+            } else {
+                showToast('A mennyiség frissítve!', 'success');
+            }
 
             if (typeof fbq === 'function') {
                 fbq('trackCustom', 'UpdateCart', {

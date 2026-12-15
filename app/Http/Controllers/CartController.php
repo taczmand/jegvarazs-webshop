@@ -40,6 +40,13 @@ class CartController extends Controller
 
         return view('pages.cart',compact('cart'));
     }
+    private function quantityLimitFor($customer): ?int
+    {
+        $max = $customer?->quantity_discount_max_quantity;
+
+        return ($max !== null && (int) $max > 0) ? (int) $max : null;
+    }
+
     public function add(CartRequest $request)
     {
         $request->validate([
@@ -57,6 +64,9 @@ class CartController extends Controller
 
             $item = $cart->items()->where('product_id', $request->product_id)->first();
 
+            $maxQuantity = $this->quantityLimitFor($customer);
+            $limitMessage = null;
+
             if ($item) {
 
                 // Mennyiségi egység ellenőrzése
@@ -68,12 +78,32 @@ class CartController extends Controller
                     ], 200);
                 }
 
-                $item->quantity += $request->quantity;
+                $newQuantity = $item->quantity + $request->quantity;
+
+                if ($maxQuantity !== null && $newQuantity > $maxQuantity) {
+                    if ($item->quantity >= $maxQuantity) {
+                        return response()->json([
+                            'result' => 'error',
+                            'message' => "Ebből a termékből legfeljebb {$maxQuantity} db rendelhető.",
+                        ], 200);
+                    }
+                    $newQuantity = $maxQuantity;
+                    $limitMessage = "A mennyiség a maximumra ({$maxQuantity} db) lett korlátozva.";
+                }
+
+                $item->quantity = $newQuantity;
                 $item->save();
             } else {
+                $quantity = (int) $request->quantity;
+
+                if ($maxQuantity !== null && $quantity > $maxQuantity) {
+                    $quantity = $maxQuantity;
+                    $limitMessage = "A mennyiség a maximumra ({$maxQuantity} db) lett korlátozva.";
+                }
+
                 $cart->items()->create([
                     'product_id' => $request->product_id,
-                    'quantity' => $request->quantity,
+                    'quantity' => $quantity,
                 ]);
             }
             $cart->touch();
@@ -81,7 +111,12 @@ class CartController extends Controller
             return response()->json(['result' => 'error', 'message' => $e->getMessage()], 200);
         }
 
-        return response()->json(['result' => 'success', 'cart_count' => $cart->items()->count()], 200);
+        return response()->json([
+            'result' => 'success',
+            'cart_count' => $cart->items()->count(),
+            'message' => $limitMessage,
+            'limited' => $limitMessage !== null,
+        ], 200);
     }
 
     function fetchSummary(Request $request)
@@ -181,13 +216,25 @@ class CartController extends Controller
                 ], 422);
             }
 
-            $item->quantity = $request->quantity;
+            $maxQuantity = $this->quantityLimitFor($customer);
+            $quantity = (int) $request->quantity;
+            $limited = false;
+
+            if ($maxQuantity !== null && $quantity > $maxQuantity) {
+                $quantity = $maxQuantity;
+                $limited = true;
+            }
+
+            $item->quantity = $quantity;
             $cart->touch();
             $item->save(); // Observer itt lefut
 
             return response()->json([
                 'result' => 'success',
-                'message' => 'Elem mennyisége frissítve.',
+                'message' => $limited
+                    ? "A mennyiség a maximumra ({$maxQuantity} db) lett korlátozva."
+                    : 'Elem mennyisége frissítve.',
+                'limited' => $limited,
                 'new_quantity' => $item->quantity,
             ], 200);
 

@@ -299,10 +299,15 @@
 
                                                         @php
                                                             $now = now();
+                                                            $qdCustomer = auth('customer')->user();
+                                                            $qdMaxQuantity = ($qdCustomer && (int) ($qdCustomer->quantity_discount_max_quantity ?? 0) > 0)
+                                                                ? (int) $qdCustomer->quantity_discount_max_quantity
+                                                                : null;
                                                             $activeDiscounts = ($product->quantityDiscounts ?? collect())
                                                                 ->filter(fn ($d) => (bool) $d->is_active)
                                                                 ->filter(fn ($d) => !$d->starts_at || $d->starts_at->lte($now))
                                                                 ->filter(fn ($d) => !$d->ends_at || $d->ends_at->gte($now))
+                                                                ->filter(fn ($d) => $qdMaxQuantity === null || (int) $d->min_quantity <= $qdMaxQuantity)
                                                                 ->values();
 
                                                             $baseGross = (float) $product->display_gross_price;

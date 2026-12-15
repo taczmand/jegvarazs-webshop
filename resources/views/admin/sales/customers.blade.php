@@ -147,6 +147,13 @@
                                     </td>
                                 </tr>
                                 <tr>
+                                    <th>Mennyiségi kedvezmény max. mennyiség</th>
+                                    <td>
+                                        <input type="number" class="form-control" id="customer_quantity_discount_max_quantity" name="customer_quantity_discount_max_quantity" min="1" step="1" placeholder="Nincs korlát">
+                                        <small class="text-muted">Ha meg van adva, a mennyiségi kedvezmény legfeljebb ennyi darab mennyiségig érvényesül. Üresen hagyva nincs korlát.</small>
+                                    </td>
+                                </tr>
+                                <tr>
                                     <th>Állapot</th>
                                     <td>
                                         <select class="form-select" id="customer_status" name="customer_status">
@@ -393,6 +400,7 @@
                 $('#customer_phone').val(customer_data.phone);
                 $('#customer_email').val(customer_data.email);
                 $('#customer_fgaz').val(customer_data.fgaz || '');
+                $('#customer_quantity_discount_max_quantity').val(customer_data.quantity_discount_max_quantity || '');
                 $('#customer_is_partner').val(customer_data.is_partner ? 1 : 0);
                 $('#customer_status').val(customer_data.status === 'active' ? 'active' : 'inactive');
                 $('#customer_created_at').text(customer_data.created_at);
@@ -601,6 +609,7 @@
                 const phone = $('#customer_phone').val();
                 const email = $('#customer_email').val();
                 const fgaz = $('#customer_fgaz').val();
+                const quantity_discount_max_quantity = $('#customer_quantity_discount_max_quantity').val();
                 const is_partner = $('#customer_is_partner').val();
                 const customer_status = $('#customer_status').val();
                 const password = $('#customer_password').val();
@@ -624,6 +633,7 @@
                             phone: phone,
                             email: email,
                             fgaz: fgaz,
+                            quantity_discount_max_quantity: quantity_discount_max_quantity,
                             is_partner: is_partner,
                             status: customer_status,
                             password: password

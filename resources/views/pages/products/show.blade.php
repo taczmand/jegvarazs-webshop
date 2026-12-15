@@ -80,10 +80,14 @@
 
                         @php
                             $now = now();
+                            $qdMaxQuantity = ($customer && (int) ($customer->quantity_discount_max_quantity ?? 0) > 0)
+                                ? (int) $customer->quantity_discount_max_quantity
+                                : null;
                             $activeDiscounts = ($product->quantityDiscounts ?? collect())
                                 ->filter(fn ($d) => (bool) $d->is_active)
                                 ->filter(fn ($d) => !$d->starts_at || $d->starts_at->lte($now))
                                 ->filter(fn ($d) => !$d->ends_at || $d->ends_at->gte($now))
+                                ->filter(fn ($d) => $qdMaxQuantity === null || (int) $d->min_quantity <= $qdMaxQuantity)
                                 ->sortBy('min_quantity')
                                 ->values();
                             $baseGross = (float) $product->display_gross_price;
@@ -230,9 +234,14 @@
                                     <div class="product__details__quantity">
                                         <div class="quantity">
                                             <div class="pro-qty" data-unit-qty="{{ $product->unit_qty }}">
-                                                <input type="text" value="{{ $product->unit_qty }}" min="{{ $product->unit_qty }}">
+                                                <input type="text" value="{{ $product->unit_qty }}" min="{{ $product->unit_qty }}"@if($qdMaxQuantity !== null) max="{{ $qdMaxQuantity }}"@endif>
                                             </div>
                                         </div>
+                                        @if($qdMaxQuantity !== null)
+                                            <div class="text-muted mt-1" style="font-size: 0.85rem;">
+                                                Maximum rendelhető mennyiség: <strong>{{ $qdMaxQuantity }} db</strong>
+                                            </div>
+                                        @endif
                                     </div>
 
                                     <a onclick="event.preventDefault(); addToCart({{ $product->id }}, this.previousElementSibling.querySelector('input').value); return false;" href="#" class="primary-btn">Kosárba</a>
@@ -357,6 +366,7 @@
                                             ->filter(fn ($d) => (bool) $d->is_active)
                                             ->filter(fn ($d) => !$d->starts_at || $d->starts_at->lte($now))
                                             ->filter(fn ($d) => !$d->ends_at || $d->ends_at->gte($now))
+                                            ->filter(fn ($d) => $qdMaxQuantity === null || (int) $d->min_quantity <= $qdMaxQuantity)
                                             ->values();
 
                                         $baseGross = (float) $related_product->display_gross_price;

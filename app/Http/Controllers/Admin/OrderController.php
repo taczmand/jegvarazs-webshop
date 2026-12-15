@@ -834,11 +834,16 @@ class OrderController extends Controller
     {
         $base = $this->baseGrossPrice($product, $customer, $usePartnerPricing, $partnerDiscountPrices);
 
+        $maxQuantity = null;
+        if ($customer && $customer->quantity_discount_max_quantity !== null && (int) $customer->quantity_discount_max_quantity > 0) {
+            $maxQuantity = (int) $customer->quantity_discount_max_quantity;
+        }
+
         $productDiscounted = app(QuantityDiscountService::class)
-            ->discountedUnitGrossPrice($product, $quantity, $base);
+            ->discountedUnitGrossPrice($product, $quantity, $base, $maxQuantity);
 
         $groupPercent = app(ProductGroupQuantityDiscountService::class)
-            ->percentForQuantities($product, $quantitiesByProductId);
+            ->percentForQuantities($product, $quantitiesByProductId, $maxQuantity);
 
         if ($groupPercent <= 0) {
             return (float) $productDiscounted;

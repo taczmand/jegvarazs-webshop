@@ -36,6 +36,14 @@ class CartItem extends Model
         return $this->belongsTo(Product::class);
     }
 
+    public function quantityDiscountMaxQuantity(): ?int
+    {
+        $customer = $this->cart?->user;
+        $max = $customer?->quantity_discount_max_quantity;
+
+        return ($max !== null && (int) $max > 0) ? (int) $max : null;
+    }
+
     public function getDiscountedUnitGrossPriceAttribute(): ?float
     {
         if (!$this->product) {
@@ -45,13 +53,15 @@ class CartItem extends Model
         $base = (float) $this->product->display_gross_price;
         $qty = (int) $this->quantity;
 
+        $maxQuantity = $this->quantityDiscountMaxQuantity();
+
         $productDiscounted = app(QuantityDiscountService::class)
-            ->discountedUnitGrossPrice($this->product, $qty, $base);
+            ->discountedUnitGrossPrice($this->product, $qty, $base, $maxQuantity);
 
         $groupDiscounted = null;
         if ($this->cart_id) {
             $percent = app(ProductGroupQuantityDiscountService::class)
-                ->percentForCart($this->product, (int) $this->cart_id);
+                ->percentForCart($this->product, (int) $this->cart_id, $maxQuantity);
 
             if ($percent > 0) {
                 $groupDiscounted = (float) max(0, round($base * (1 - $percent / 100), 2));

@@ -450,7 +450,13 @@ class CustomerController extends Controller
             'is_partner',
             'fgaz',
             'status'
-        ]));
+        ]) + [
+            'quantity_discount_max_quantity' => ($request->input('quantity_discount_max_quantity') !== null
+                && $request->input('quantity_discount_max_quantity') !== ''
+                && (int) $request->input('quantity_discount_max_quantity') > 0)
+                ? (int) $request->input('quantity_discount_max_quantity')
+                : null,
+        ]);
 
         $updated_customer = $customer->fresh();
 

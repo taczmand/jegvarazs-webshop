@@ -8,9 +8,9 @@ use Illuminate\Support\Collection;
 
 class QuantityDiscountService
 {
-    public function discountedUnitGrossPrice(Product $product, int $quantity, float $baseUnitGrossPrice): float
+    public function discountedUnitGrossPrice(Product $product, int $quantity, float $baseUnitGrossPrice, ?int $maxQuantity = null): float
     {
-        $rule = $this->getApplicableRule($product, $quantity);
+        $rule = $this->getApplicableRule($product, $quantity, $maxQuantity);
         if (!$rule) {
             return (float) $baseUnitGrossPrice;
         }
@@ -24,10 +24,14 @@ class QuantityDiscountService
         return (float) max(0, round($discounted, 2));
     }
 
-    public function getApplicableRule(Product $product, int $quantity): ?ProductQuantityDiscount
+    public function getApplicableRule(Product $product, int $quantity, ?int $maxQuantity = null): ?ProductQuantityDiscount
     {
         if ($quantity < 1) {
             return null;
+        }
+
+        if ($maxQuantity !== null && $maxQuantity > 0) {
+            $quantity = min($quantity, $maxQuantity);
         }
 
         $rules = $this->getActiveRulesForProduct($product);

@@ -57,10 +57,12 @@
                                                     : null;
 
                                                 $now = now();
+                                                $qdMaxQuantity = $item->quantityDiscountMaxQuantity();
                                                 $rules = ($item->product?->quantityDiscounts ?? collect())
                                                     ->filter(fn ($d) => (bool) $d->is_active)
                                                     ->filter(fn ($d) => !$d->starts_at || $d->starts_at->lte($now))
                                                     ->filter(fn ($d) => !$d->ends_at || $d->ends_at->gte($now))
+                                                    ->filter(fn ($d) => $qdMaxQuantity === null || (int) $d->min_quantity <= $qdMaxQuantity)
                                                     ->sortBy('min_quantity')
                                                     ->values();
 
@@ -98,8 +100,13 @@
                                                 <td class="shoping__cart__quantity">
                                                     <div class="quantity">
                                                         <div class="pro-qty" data-item-id="{{ $item->id }}" data-unit-qty="{{ $item->product->unit_qty }}">
-                                                            <input type="text" value="{{ $item->quantity }}" min="{{ $item->product->unit_qty }}" class="quanity_input" item-id="{{ $item->id }}">
+                                                            <input type="text" value="{{ $item->quantity }}" min="{{ $item->product->unit_qty }}"@if($qdMaxQuantity !== null) max="{{ $qdMaxQuantity }}"@endif class="quanity_input" item-id="{{ $item->id }}">
                                                         </div>
+                                                        @if($qdMaxQuantity !== null)
+                                                            <div class="text-muted mt-1" style="font-size: 0.85rem;">
+                                                                Max. rendelhető: <strong>{{ $qdMaxQuantity }} db</strong>
+                                                            </div>
+                                                        @endif
                                                         @if($item->product && $item->product->unit)
                                                             <div class="text-muted mt-1" style="font-size: 0.85rem;">
                                                                 {{ $item->product->unit->abbreviation ?? $item->product->unit->name }}
