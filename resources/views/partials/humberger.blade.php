@@ -14,14 +14,14 @@
     <div class="humberger__menu__widget">
         <div class="header__top__right__auth dropdown">
             @auth('customer')
-                @if(auth('customer')->user()->is_partner)
-                    <a class="" href="{{ route('partner.offers.index') }}">
-                        <i class="fa fa-solid fa-file-invoice-dollar me-2"></i> Ajánlatkészítő
-                    </a>
-                @endif
                 <a class="" href="{{ route('customer.orders') }}">
                     <i class="fa fa-solid fa-list me-2"></i> Rendelések
                 </a>
+                @if(auth('customer')->user()->is_partner)
+                    <a class="" style="color:#0b2d6b; font-weight:700;" href="{{ route('partner.offers.index') }}">
+                        <i class="fa fa-solid fa-file-invoice-dollar me-2"></i> Ajánlatkészítő
+                    </a>
+                @endif
                 <a class="" href="{{ route('customer.profile') }}" title="Profil szerkesztése">
                     <i class="fa fa-solid fa-user me-2"></i> {{ auth('customer')->user()->first_name }}
                 </a>
