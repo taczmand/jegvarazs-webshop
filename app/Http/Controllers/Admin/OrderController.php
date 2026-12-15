@@ -22,7 +22,13 @@ class OrderController extends Controller
 {
     public function index()
     {
-        return view('admin.sales.orders');
+        $users = \App\Models\User::query()
+            ->select(['id', 'name'])
+            ->where('status', 'active')
+            ->orderBy('name')
+            ->get();
+
+        return view('admin.sales.orders', compact('users'));
     }
 
     public function store(Request $request)
@@ -46,6 +52,7 @@ class OrderController extends Controller
             'payment_method' => 'required|string|max:50',
             'comment' => 'nullable|string|max:2000',
             'order_date' => 'nullable|date',
+            'handler_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::exists('users', 'id')->where('status', 'active')],
 
             'contact_first_name' => 'nullable|string|max:255',
             'contact_last_name' => 'nullable|string|max:255',
@@ -186,6 +193,7 @@ class OrderController extends Controller
                 'comment' => $data['comment'] ?? null,
                 'status' => $data['status'] ?? 'pending',
                 'payment_status' => $data['payment_status'] ?? 'pending',
+                'handler_id' => $data['handler_id'] ?? auth('admin')->id(),
                 'created_at' => $orderDate,
             ]);
 
@@ -252,8 +260,11 @@ class OrderController extends Controller
             'customers.last_name',
             'customers.first_name',
             'orders.viewed_by',
-            'orders.viewed_at'
+            'orders.viewed_at',
+            'orders.handler_id',
+            'handler_users.name as handler_name',
         ])->leftJoin('customers', 'orders.customer_id', '=', 'customers.id')
+            ->leftJoin('users as handler_users', 'orders.handler_id', '=', 'handler_users.id')
             ->with([
                 'items',
                 'customer',
@@ -398,6 +409,17 @@ class OrderController extends Controller
             ->addColumn('items_count', function ($order) {
                 return $order->items->count();
             })
+            ->addColumn('handler_name', function ($order) {
+                return $order->handler_name ?? '-';
+            })
+            ->filterColumn('handler_name', function ($query, $keyword) {
+                if (!empty($keyword)) {
+                    $query->where('handler_users.name', 'like', "%{$keyword}%");
+                }
+            })
+            ->orderColumn('handler_name', function ($query, $order) {
+                $query->orderBy('handler_users.name', $order);
+            })
             ->addColumn('customer_name', function ($order) {
                 if ($order->last_name && $order->first_name) {
                     return $order->last_name . ' ' . $order->first_name;
@@ -528,6 +550,7 @@ class OrderController extends Controller
 
         $data = $request->validate([
             'show_partner_prices' => 'nullable|boolean',
+            'handler_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::exists('users', 'id')->where('status', 'active')],
             'status' => 'nullable|string|max:50',
             'payment_status' => 'string|max:50',
             'order_comment' => 'nullable|string|max:2000',
@@ -564,6 +587,7 @@ class OrderController extends Controller
 
         return DB::transaction(function () use ($order, $data, $request) {
             $order->status = $data['status'] ?? $order->status;
+            $order->handler_id = array_key_exists('handler_id', $data) ? ($data['handler_id'] ?? null) : $order->handler_id;
             $order->payment_status = $data['payment_status'] ?? $order->payment_status;
             $order->comment = $data['order_comment'] ?? $order->comment;
             $order->contact_first_name = $data['contact_first_name'] ?? $order->contact_first_name;

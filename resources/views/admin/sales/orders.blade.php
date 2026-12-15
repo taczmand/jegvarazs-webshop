@@ -71,13 +71,14 @@
                         <th>Dátum</th>
                         <th>Státusz</th>
                         <th data-priority="2">Vásárló</th>
-                        <th>Partner?</th>
-                        <th>Teljes összeg</th>
-                        <th>Fizetés módja</th>
-                        <th>Szállítási város</th>
-                        <th>Fizetési állapot</th>
-                        <th>Termékek száma</th>
+                        <th>Partner</th>
+                        <th>Összeg</th>
+                        <th>Fizetés</th>
+                        <th>Város</th>
+                        <th>Fiz. állapot</th>
+                        <th>Tételek</th>
                         <th>Látta</th>
+                        <th>Ügyintéző</th>
                         <th data-priority="3">Műveletek</th>
                     </tr>
                     </thead>
@@ -182,6 +183,17 @@
                                             <tr>
                                                 <td>Megjegyzés</td>
                                                 <td><textarea rows="3" id="order_comment" name="order_comment" class="form-control"></textarea></td>
+                                            </tr>
+                                            <tr>
+                                                <td>Ügyintéző</td>
+                                                <td>
+                                                    <select name="handler_id" class="form-select" id="order_handler">
+                                                        <option value="">– Nincs –</option>
+                                                        @foreach($users as $user)
+                                                            <option value="{{ $user->id }}">{{ $user->name }}</option>
+                                                        @endforeach
+                                                    </select>
+                                                </td>
                                             </tr>
                                             <tr>
                                                 <td>Státusz</td>
@@ -436,14 +448,17 @@
                 order: [[0, 'desc']],
                 autoWidth: false,
                 columnDefs: [
-                    { targets: 0, width: '60px' },    // ID
-                    { targets: 1, width: '130px' },   // Dátum
-                    { targets: 4, width: '80px' },    // Partner?
-                    { targets: 5, width: '110px' },   // Teljes összeg
-                    { targets: 6, width: '120px' },   // Fizetés módja
-                    { targets: 9, width: '90px' },    // Termékek száma
-                    { targets: 10, width: '90px' },   // Látta
-                    { targets: 11, width: '120px' },  // Műveletek
+                    { targets: 0, width: '45px' },    // ID
+                    { targets: 1, width: '105px' },   // Dátum
+                    { targets: 2, width: '90px' },    // Státusz
+                    { targets: 4, width: '60px' },    // Partner
+                    { targets: 5, width: '80px' },    // Összeg
+                    { targets: 6, width: '90px' },    // Fizetés
+                    { targets: 7, width: '90px' },    // Város
+                    { targets: 8, width: '80px' },    // Fiz. állapot
+                    { targets: 9, width: '60px' },    // Tételek
+                    { targets: 10, width: '70px' },   // Látta
+                    { targets: 12, width: '100px' },  // Műveletek
                 ],
                 columns: [
                     {data: 'id'},
@@ -457,6 +472,7 @@
                     {data: 'payment_status'},
                     {data: 'items_count'},
                     {data: 'viewed_by'},
+                    {data: 'handler_name'},
                     {data: 'action', orderable: false, searchable: false}
                 ],
             });
@@ -559,6 +575,7 @@
                 $('#order_comment').val(order_data.comment || '');
                 $('#order_status').val(order_data.status || 'pending');
                 $('#order_payment_status').val(order_data.payment_status || 'pending');
+                $('#order_handler').val(order_data.handler_id ? String(order_data.handler_id) : '');
 
                 const hasInvoice = !!order_data.has_issued_invoice;
                 const completedOption = $('#order_status_completed_option');
@@ -601,6 +618,7 @@
                 $('#order_status').val('pending');
                 $('#order_payment_status').val('pending');
                 $('#payment_method_select').val('cash');
+                $('#order_handler').val('{{ auth('admin')->id() }}');
 
                 const completedOption = $('#order_status_completed_option');
                 completedOption.prop('disabled', true);

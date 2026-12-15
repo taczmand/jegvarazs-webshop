@@ -36,6 +36,10 @@ class Order extends Model
     {
         return $this->hasMany(OrderHistory::class);
     }
+    public function handler()
+    {
+        return $this->belongsTo(User::class, 'handler_id');
+    }
     public function salesInvoices()
     {
         return $this->hasMany(SalesInvoice::class, 'related_order_id');
