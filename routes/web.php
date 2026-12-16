@@ -797,23 +797,23 @@ Route::get('/automatizacio/jogosultsagok/szinkron', function (Request $request, 
     });
 
     Route::get('/bejelentkezes', [ShopCustomerController::class, 'showLoginForm'])->name('login');
-    Route::post('/bejelentkezes', [ShopCustomerController::class, 'login']);
+    Route::post('/bejelentkezes', [ShopCustomerController::class, 'login'])->middleware('throttle:5,1');
     Route::get('/kijelentkezes', [ShopCustomerController::class, 'logout'])->name('logout');
-    Route::post('/elfelejtett-jelszo', [ShopCustomerController::class, 'passwordReset'])->name('password.reset');
+    Route::post('/elfelejtett-jelszo', [ShopCustomerController::class, 'passwordReset'])->name('password.reset')->middleware('throttle:5,1');
     Route::get('/regisztracio', [ShopCustomerController::class, 'showRegistrationForm'])->name('registration');
-    Route::post('/regisztracio', [ShopCustomerController::class, 'register']);
+    Route::post('/regisztracio', [ShopCustomerController::class, 'register'])->middleware('throttle:5,1');
     Route::get('/regisztracio/sikeres', [ShopCustomerController::class, 'registerSuccess'])->name('customer.register.success');
 
     Route::get('/elfelejtett-jelszo', [ShopCustomerController::class, 'showPasswordRequestForm'])->name('password.request');
 
     // E-mail küldés
-    Route::post('password/email', [ShopCustomerController::class, 'sendResetLinkEmail'])->name('password.email');
+    Route::post('password/email', [ShopCustomerController::class, 'sendResetLinkEmail'])->name('password.email')->middleware('throttle:3,1');
 
     // Új jelszó űrlap tokennel
     Route::get('elfelejtett-jelszo/{token}', [ShopCustomerController::class, 'showResetForm'])->name('password.reset');
 
     // Új jelszó mentése
-    Route::post('elfelejtett-jelszo/reset', [ShopCustomerController::class, 'passwordReset'])->name('password.update');
+    Route::post('elfelejtett-jelszo/reset', [ShopCustomerController::class, 'passwordReset'])->name('password.update')->middleware('throttle:5,1');
 
     Route::get('/kereses', [PagesController::class, 'search'])->name('search');
     Route::get('/kereses/autocomplete', [PagesController::class, 'searchAutocomplete'])->name('search.autocomplete');
@@ -827,10 +827,10 @@ Route::get('/automatizacio/jogosultsagok/szinkron', function (Request $request, 
     Route::get('/karacsonyi-promocio', [PagesController::class, 'promotion'])
         ->defaults('slug', 'karacsonyi-promocio')
         ->name('promotion.page');
-    Route::post('/karacsonyi-promocio/jelentkezes', [PagesController::class, 'promotionApply'])->name('promotion.apply');
+    Route::post('/karacsonyi-promocio/jelentkezes', [PagesController::class, 'promotionApply'])->name('promotion.apply')->middleware('throttle:5,1');
     Route::get('/promocio/{slug}', [PagesController::class, 'promotion'])->name('promotion.show');
-    Route::post('/idopontfoglalas', [PagesController::class, 'addAppointment'])->name('appointment.post');
-    Route::post('/ajanlatkeres', [PagesController::class, 'addOffer'])->name('offer.post');
+    Route::post('/idopontfoglalas', [PagesController::class, 'addAppointment'])->name('appointment.post')->middleware('throttle:5,1');
+    Route::post('/ajanlatkeres', [PagesController::class, 'addOffer'])->name('offer.post')->middleware('throttle:5,1');
 
     Route::get('/letoltesek', [PagesController::class, 'downloads'])->name('downloads');
     Route::get('/blog', [PagesController::class, 'blog'])->name('blog');
@@ -842,10 +842,10 @@ Route::get('/automatizacio/jogosultsagok/szinkron', function (Request $request, 
     Route::post('/kerdoiv/{satisfactionSurvey}', [ShopSatisfactionSurveyController::class, 'store'])->name('satisfaction-surveys.store');
 
     // Új feliratkozás
-    Route::post('/newsletter/add', [PagesController::class, 'newSubscription'])->name('new_subscription');
+    Route::post('/newsletter/add', [PagesController::class, 'newSubscription'])->name('new_subscription')->middleware('throttle:5,1');
 
     // Írjon nekünk
-    Route::post('/contact/add', [PagesController::class, 'newContactForm'])->name('new_contact_form');
+    Route::post('/contact/add', [PagesController::class, 'newContactForm'])->name('new_contact_form')->middleware('throttle:5,1');
 
     Route::middleware(['auth:customer'])->group(function () {
         // Kosár

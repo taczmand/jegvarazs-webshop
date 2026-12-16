@@ -66,13 +66,31 @@ class ShopCustomerController extends Controller
     public function register(Request $request)
     {
         $data = $request->validate([
-            'first_name' => 'required|string|max:255',
-            'last_name' => 'required|string|max:255',
-            'phone' => 'required|string|max:20',
+            'first_name' => ['required', 'string', 'max:100', 'regex:/^[\p{L}][\p{L}\s\'.\-]*$/u'],
+            'last_name' => ['required', 'string', 'max:100', 'regex:/^[\p{L}][\p{L}\s\'.\-]*$/u'],
+            'phone' => [
+                'required',
+                'string',
+                'max:20',
+                'regex:/^[0-9+\s().\-]+$/',
+                function ($attribute, $value, $fail) {
+                    $digitsOnly = preg_replace('/\D+/', '', (string) $value);
+                    $length = strlen($digitsOnly);
+
+                    if ($length < 9 || $length > 15) {
+                        $fail('A telefonszám nem megfelelő hosszúságú.');
+                    }
+                },
+            ],
             'email' => 'required|string|email|max:255|unique:customers',
             'password' => 'required|string|min:8|confirmed',
             'is_partner' => 'sometimes|boolean',
-            'fgaz' => 'required_if:is_partner,1|nullable|string|max:20',
+            'fgaz' => ['required_if:is_partner,1', 'nullable', 'string', 'max:20', 'regex:/^[0-9\-]+$/'],
+        ], [
+            'first_name.regex' => 'A keresztnév csak betűket, szóközt, kötőjelet és aposztrófot tartalmazhat.',
+            'last_name.regex' => 'A vezetéknév csak betűket, szóközt, kötőjelet és aposztrófot tartalmazhat.',
+            'phone.regex' => 'A telefonszám formátuma nem megfelelő.',
+            'fgaz.regex' => 'Az fgaz mező csak számjegyeket és kötőjelet tartalmazhat.',
         ]);
 
         $isPartner = !empty($data['is_partner']);

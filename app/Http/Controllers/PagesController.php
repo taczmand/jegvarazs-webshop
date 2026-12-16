@@ -602,9 +602,11 @@ class PagesController extends Controller
     public function newContactForm(Request $request)
     {
         $request->validate([
-            'contact_name' => 'required|string|max:255',
+            'contact_name' => ['required', 'string', 'max:100', 'regex:/^[\p{L}][\p{L}\s\'.\-]*$/u'],
             'contact_email' => 'required|email|max:255',
-            'contact_message' => 'required|string|max:65000'
+            'contact_message' => 'required|string|max:5000'
+        ], [
+            'contact_name.regex' => 'A név csak betűket, szóközt, kötőjelet és aposztrófot tartalmazhat.',
         ]);
         // Ellenőrizzük, hogy a felhasználó nem adta-e meg az email címét
         if (!$request->contact_email) {
