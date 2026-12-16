@@ -449,6 +449,106 @@ class ProductController extends Controller
             ->make(true);
     }
 
+    public function export()
+    {
+        $user = auth('admin')->user();
+        if (!$user || !$user->can('view-products')) {
+            abort(403);
+        }
+
+        $warehouseIdRaw = request()->input('warehouse_id');
+        $warehouseId = (
+            $warehouseIdRaw !== null
+            && $warehouseIdRaw !== ''
+            && is_numeric($warehouseIdRaw)
+        )
+            ? (int) $warehouseIdRaw
+            : null;
+
+        $products = Product::with(['category', 'taxCategory'])
+            ->select([
+                'products.id',
+                'products.title',
+                'products.barcode',
+                'products.gross_price',
+                'products.partner_gross_price',
+                'products.status',
+                'products.created_at',
+                'products.cat_id',
+                'products.tax_id',
+            ])
+            ->when(request()->boolean('only_in_stock'), function ($query) use ($warehouseId) {
+                $query->whereExists(function ($sub) use ($warehouseId) {
+                    $sub->select(DB::raw(1))
+                        ->from('product_stocks as ps')
+                        ->whereColumn('ps.product_id', 'products.id')
+                        ->where('ps.quantity', '>', 0);
+
+                    if ($warehouseId !== null) {
+                        $sub->where('ps.warehouse_id', '=', $warehouseId);
+                    }
+                });
+            });
+
+        $id = trim((string) request()->input('id', ''));
+        if ($id !== '' && is_numeric($id)) {
+            $products->where('products.id', '=', (int) $id);
+        }
+
+        $title = trim((string) request()->input('title', ''));
+        if ($title !== '') {
+            $like = '%' . addcslashes($title, '\\%_') . '%';
+            $products->where('products.title', 'like', $like);
+        }
+
+        $categoryId = trim((string) request()->input('category', ''));
+        if ($categoryId !== '') {
+            $products->whereHas('category', function ($q) use ($categoryId) {
+                $q->where('id', '=', $categoryId);
+            });
+        }
+
+        $status = trim((string) request()->input('status', ''));
+        if ($status !== '') {
+            $products->where('products.status', '=', $status);
+        }
+
+        $rows = $products->orderBy('products.id')->get();
+
+        // Készletek lekérése termékenként (összesítve és a kiválasztott raktárra)
+        $stocksByProduct = [];
+        if ($rows->isNotEmpty()) {
+            $stockRows = DB::table('product_stocks')
+                ->select(['product_id', 'warehouse_id', 'quantity'])
+                ->whereIn('product_id', $rows->pluck('id')->all())
+                ->get();
+
+            foreach ($stockRows as $stockRow) {
+                $pid = (int) $stockRow->product_id;
+                if (!isset($stocksByProduct[$pid])) {
+                    $stocksByProduct[$pid] = ['total' => 0.0, 'warehouse' => 0.0];
+                }
+                $qty = (float) $stockRow->quantity;
+                $stocksByProduct[$pid]['total'] += $qty;
+                if ($warehouseId !== null && (int) $stockRow->warehouse_id === $warehouseId) {
+                    $stocksByProduct[$pid]['warehouse'] += $qty;
+                }
+            }
+        }
+
+        $warehouseName = null;
+        if ($warehouseId !== null) {
+            $warehouseName = Warehouse::query()->where('id', $warehouseId)->value('name');
+        }
+
+        $fileName = 'termekek_' . now()->format('Ymd_His') . '.xlsx';
+
+        return \Maatwebsite\Excel\Facades\Excel::download(
+            new \App\Exports\ProductsExport($rows, $stocksByProduct, $warehouseName),
+            $fileName
+        );
+    }
+
     public function quantityDiscounts($id)
     {
         $user = auth('admin')->user();

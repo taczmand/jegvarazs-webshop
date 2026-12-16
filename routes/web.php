@@ -227,6 +227,7 @@ Route::get('/automatizacio/jogosultsagok/szinkron', function (Request $request, 
             Route::get('/termekek/search', [AdminProductController::class, 'search'])->name('products.search');
             Route::get('/termekek/data', [AdminProductController::class, 'data'])->name('products.data');
             Route::get('/termekek/meta', [AdminProductController::class, 'meta'])->name('products.meta');
+            Route::get('/termekek/export', [AdminProductController::class, 'export'])->name('products.export');
             Route::get('/termekek/{id}', [AdminProductController::class, 'show'])->name('products.get');
             Route::post('/termekek', [AdminProductController::class, 'store'])->name('products.store');
             Route::post('/termekek/quick', [AdminProductController::class, 'quickStore'])->name('products.quick-store');

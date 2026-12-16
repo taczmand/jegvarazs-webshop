@@ -59,6 +59,12 @@
                             <label class="form-check-label" for="filter_only_in_stock">Raktárkészlet több mint 0</label>
                         </div>
                     </div>
+
+                    <div class="filter-group ms-auto">
+                        <button type="button" class="btn btn-success" id="exportExcelButton" title="A szűrőfeltételeknek megfelelő termékek exportálása Excelbe">
+                            <i class="fas fa-file-excel me-1"></i> Excel export
+                        </button>
+                    </div>
                 </div>
 
                 <table class="table table-bordered display responsive nowrap" id="productsTable" style="width:100%">
@@ -599,6 +605,35 @@
 
             $('#filter_only_in_stock').on('change', function () {
                 table.draw();
+            });
+
+            $('#exportExcelButton').on('click', function () {
+                const params = new URLSearchParams();
+
+                const getColumnFilter = function (col) {
+                    return (table.column(col).search() || '').toString().trim();
+                };
+
+                const id = getColumnFilter(0);
+                if (id !== '') params.set('id', id);
+
+                const title = getColumnFilter(2);
+                if (title !== '') params.set('title', title);
+
+                const category = getColumnFilter(8);
+                if (category !== '') params.set('category', category);
+
+                const status = getColumnFilter(9);
+                if (status !== '') params.set('status', status);
+
+                const warehouseId = ($('#filter_warehouse').val() || '').toString();
+                if (warehouseId !== '') params.set('warehouse_id', warehouseId);
+
+                if ($('#filter_only_in_stock').is(':checked')) params.set('only_in_stock', '1');
+
+                const baseUrl = `{{ route('admin.products.export') }}`;
+                const qs = params.toString();
+                window.location.href = qs ? `${baseUrl}?${qs}` : baseUrl;
             });
 
             // Új termék létrehozása modal megjelenítése
