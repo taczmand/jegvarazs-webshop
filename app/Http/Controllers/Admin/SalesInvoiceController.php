@@ -685,6 +685,8 @@ class SalesInvoiceController extends Controller
             $payload['correction_of_sales_invoice_id'] = null;
             $payload['storno_of_sales_invoice_id'] = null;
             $payload['prepayment_of_sales_invoice_id'] = $original->id;
+            $payload['paid_amount'] = 0;
+            $payload['outstanding_amount'] = 0;
             $payload['note'] = 'Végszámla ehhez az előleghez: ' . (string) ($original->invoice_number ?? '');
 
             $final = SalesInvoice::create(array_merge([
@@ -774,6 +776,8 @@ class SalesInvoiceController extends Controller
             $payload['storno_of_sales_invoice_id'] = null;
             $payload['prepayment_of_sales_invoice_id'] = null;
             $payload['proforma_of_sales_invoice_id'] = $original->id;
+            $payload['paid_amount'] = 0;
+            $payload['outstanding_amount'] = 0;
             $payload['note'] = 'Számla ehhez a díjbekérőhöz: ' . (string) ($original->invoice_number ?? '');
 
             $final = SalesInvoice::create(array_merge([
