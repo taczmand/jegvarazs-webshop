@@ -185,6 +185,11 @@ class PermissionSeeder extends Seeder
             ['id' => 183, 'name' => 'create-promotion', 'label' => 'Promóció létrehozása', 'group' => 'Webshop'],
             ['id' => 184, 'name' => 'edit-promotion', 'label' => 'Promóció szerkesztése', 'group' => 'Webshop'],
             ['id' => 185, 'name' => 'delete-promotion', 'label' => 'Promóció törlése', 'group' => 'Webshop'],
+
+            ['id' => 186, 'name' => 'view-satisfaction-surveys', 'label' => 'Elégedettségi kérdőívek megtekintése', 'group' => 'Ügyviteli folyamatok'],
+            ['id' => 187, 'name' => 'create-satisfaction-survey', 'label' => 'Elégedettségi kérdőív létrehozása', 'group' => 'Ügyviteli folyamatok'],
+            ['id' => 188, 'name' => 'edit-satisfaction-survey', 'label' => 'Elégedettségi kérdőív szerkesztése', 'group' => 'Ügyviteli folyamatok'],
+            ['id' => 189, 'name' => 'delete-satisfaction-survey', 'label' => 'Elégedettségi kérdőív törlése', 'group' => 'Ügyviteli folyamatok'],
         ];
 
         foreach ($permissions as $perm) {

@@ -48,4 +48,10 @@ return [
         'engine' => env('PRODUCT_SEARCH_ENGINE', 'normal'),
     ],
 
+    'recaptcha' => [
+        'site_key' => env('RECAPTCHA_SITE_KEY', '6Le1aA4sAAAAAPRyuiMD79NOT2oYekHfOdhNC6Fr'),
+        'secret' => env('RECAPTCHA_SECRET_KEY', '6Le1aA4sAAAAAPQCX01qczEUwunjqGc_tTx_SNKa'),
+        'minimum_score' => env('RECAPTCHA_MINIMUM_SCORE', 0.5),
+    ],
+
 ];

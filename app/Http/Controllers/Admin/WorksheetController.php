@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\SatisfactionSurveyTrigger;
 use App\Http\Controllers\Controller;
+use App\Mail\SatisfactionSurveyInvitation;
 use App\Mail\WorksheetToCustomer;
 use App\Models\Appointment;
+use App\Models\SatisfactionSurvey;
 use App\Models\AutomatedEmail;
 use App\Models\Category;
 use App\Models\Client;
@@ -31,6 +34,35 @@ class WorksheetController extends Controller
     public function __construct()
     {
         $this->user = Auth::guard('admin')->user();
+    }
+
+    /**
+     * Elégedettségi kérdőív meghívó küldése, ha van aktív, worksheet_completed triggerű kérdőív
+     * és a munkalaphoz tartozik érvényes e-mail cím.
+     */
+    private function sendSatisfactionSurveyInvitation(Worksheet $worksheet): void
+    {
+        $email = is_string($worksheet->email) ? trim($worksheet->email) : null;
+
+        if (!$email || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return;
+        }
+
+        $survey = SatisfactionSurvey::query()
+            ->where('active', true)
+            ->where('trigger', SatisfactionSurveyTrigger::WorksheetCompleted->value)
+            ->latest('id')
+            ->first();
+
+        if (!$survey) {
+            return;
+        }
+
+        try {
+            Mail::to($email)->send(new SatisfactionSurveyInvitation($survey, $worksheet));
+        } catch (\Exception $e) {
+            \Log::error('Elégedettségi kérdőív e-mail küldési hiba: ' . $e->getMessage());
+        }
     }
 
     private function syncWorksheetCashReceipt(Worksheet $worksheet, ?string $receivedDateOverride = null, ?int $receivedByUserIdOverride = null): void
@@ -915,7 +947,8 @@ class WorksheetController extends Controller
             $worksheet->load('workers:id');
             $receivedDateOverride = null;
             $receivedByUserIdOverride = null;
-            if (isset($previousWorkStatus) && $previousWorkStatus !== 'Kész' && $worksheet->work_status === 'Kész') {
+            $becameCompleted = isset($previousWorkStatus) && $previousWorkStatus !== 'Kész' && $worksheet->work_status === 'Kész';
+            if ($becameCompleted) {
                 $receivedDateOverride = now()->toDateString();
                 $receivedByUserIdOverride = (int) auth('admin')->id();
             }
@@ -1052,6 +1085,12 @@ class WorksheetController extends Controller
 
 
             DB::commit();
+
+            // Csak sikeres commit után küldjük ki a kérdőív meghívót,
+            // hogy rollback esetén ne menjen el feleslegesen az e-mail.
+            if (!empty($becameCompleted)) {
+                $this->sendSatisfactionSurveyInvitation($worksheet);
+            }
 
             return response()->json([
                 'message' => $worksheetId ? 'Sikeres frissítés!' : 'Sikeres mentés!',

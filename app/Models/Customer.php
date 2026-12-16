@@ -7,6 +7,7 @@ use App\Traits\LogsActivity;
 use Illuminate\Auth\Passwords\CanResetPassword;
 use Illuminate\Contracts\Auth\CanResetPassword as CanResetPasswordContract;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -32,6 +33,11 @@ class Customer extends Authenticatable implements CanResetPasswordContract
     public function orders(): HasMany
     {
         return $this->hasMany(Order::class);
+    }
+
+    public function satisfactionSurveyResponses(): MorphMany
+    {
+        return $this->morphMany(SatisfactionSurveyResponse::class, 'related');
     }
 
     public function sendPasswordResetNotification($token)

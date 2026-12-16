@@ -40,6 +40,7 @@ use App\Http\Controllers\Admin\SalesInvoiceController;
 use App\Http\Controllers\Admin\ShippingMethodController;
 use App\Http\Controllers\Admin\StatController;
 use App\Http\Controllers\Admin\SensorReportController;
+use App\Http\Controllers\Admin\SatisfactionSurveyController;
 use App\Http\Controllers\Admin\StockStatusesController;
 use App\Http\Controllers\Admin\TagController;
 use App\Http\Controllers\Admin\TaxCategoryController;
@@ -62,6 +63,7 @@ use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PagesController;
 use App\Http\Controllers\PartnerOfferController as ShopPartnerOfferController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\SatisfactionSurveyController as ShopSatisfactionSurveyController;
 use App\Http\Controllers\ShopCustomerController;
 use App\Http\Controllers\SimplePayController;
 use App\Http\Middleware\Incognito;
@@ -693,7 +695,19 @@ Route::get('/automatizacio/jogosultsagok/szinkron', function (Request $request, 
             Route::put('/beallitasok/ado-osztalyok/{tax}', [TaxCategoryController::class, 'update'])->name('tax-categories.update');
             Route::delete('/beallitasok/ado-osztalyok/{tax}', [TaxCategoryController::class, 'destroy'])->name('tax-categories.destroy');
 
-            // Mértékegységek
+            // Elégedettségi kérdőívek
+            Route::get('/ugyvitel/elejedettsegi-kerdoivek', [SatisfactionSurveyController::class, 'index'])->name('satisfaction-surveys.index');
+            Route::get('/ugyvitel/elejedettsegi-kerdoivek/data', [SatisfactionSurveyController::class, 'data'])->name('satisfaction-surveys.data');
+            Route::post('/ugyvitel/elejedettsegi-kerdoivek', [SatisfactionSurveyController::class, 'store'])->name('satisfaction-surveys.store');
+            Route::get('/ugyvitel/elejedettsegi-kerdoivek/{satisfactionSurvey}/szerkesztes', [SatisfactionSurveyController::class, 'edit'])->name('satisfaction-surveys.edit');
+            Route::get('/ugyvitel/elejedettsegi-kerdoivek/{satisfactionSurvey}/valaszok', [SatisfactionSurveyController::class, 'responses'])->name('satisfaction-surveys.responses');
+            Route::put('/ugyvitel/elejedettsegi-kerdoivek/{satisfactionSurvey}', [SatisfactionSurveyController::class, 'update'])->name('satisfaction-surveys.update');
+            Route::delete('/ugyvitel/elejedettsegi-kerdoivek/{satisfactionSurvey}', [SatisfactionSurveyController::class, 'destroy'])->name('satisfaction-surveys.destroy');
+            Route::post('/ugyvitel/elejedettsegi-kerdoivek/{satisfactionSurvey}/kerdesek', [SatisfactionSurveyController::class, 'storeQuestion'])->name('satisfaction-surveys.questions.store');
+            Route::put('/ugyvitel/elejedettsegi-kerdoivek/{satisfactionSurvey}/kerdesek/{question}', [SatisfactionSurveyController::class, 'updateQuestion'])->name('satisfaction-surveys.questions.update');
+            Route::delete('/ugyvitel/elejedettsegi-kerdoivek/{satisfactionSurvey}/kerdesek/{question}', [SatisfactionSurveyController::class, 'destroyQuestion'])->name('satisfaction-surveys.questions.destroy');
+            Route::post('/ugyvitel/elejedettsegi-kerdoivek/{satisfactionSurvey}/kerdesek/sorrend', [SatisfactionSurveyController::class, 'reorderQuestions'])->name('satisfaction-surveys.questions.reorder');
+
             Route::get('/beallitasok/mertekegysegek', [UnitController::class, 'index'])->name('units.index');
             Route::get('/beallitasok/mertekegysegek/data', [UnitController::class, 'data'])->name('units.data');
             Route::post('/beallitasok/mertekegysegek', [UnitController::class, 'store'])->name('units.store');
@@ -819,6 +833,11 @@ Route::get('/automatizacio/jogosultsagok/szinkron', function (Request $request, 
     Route::get('/letoltesek', [PagesController::class, 'downloads'])->name('downloads');
     Route::get('/blog', [PagesController::class, 'blog'])->name('blog');
     Route::get('/blog/{slug}', [PagesController::class, 'blogPost'])->name('blog.post');
+
+    // Elégedettségi kérdőívek
+    Route::get('/kerdoiv', [ShopSatisfactionSurveyController::class, 'index'])->name('satisfaction-surveys.index');
+    Route::get('/kerdoiv/{satisfactionSurvey}', [ShopSatisfactionSurveyController::class, 'show'])->name('satisfaction-surveys.show');
+    Route::post('/kerdoiv/{satisfactionSurvey}', [ShopSatisfactionSurveyController::class, 'store'])->name('satisfaction-surveys.store');
 
     // Új feliratkozás
     Route::post('/newsletter/add', [PagesController::class, 'newSubscription'])->name('new_subscription');

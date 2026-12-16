@@ -4173,6 +4173,96 @@ a {
     }
 }
 
+/* Satisfaction survey */
+.satisfaction-survey .card {
+    border-radius: 14px;
+    overflow: hidden;
+}
+
+.satisfaction-survey .survey-question {
+    background: #fbfcfe;
+    border-color: #e5edf5 !important;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.satisfaction-survey .survey-question:focus-within {
+    border-color: $logo-blue-color-mid !important;
+    box-shadow: 0 0 0 3px rgba(27, 117, 187, 0.08);
+}
+
+.satisfaction-survey .survey-question legend {
+    color: #1c1c1c;
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+.satisfaction-survey textarea.form-control {
+    border-color: #dbe5ee;
+    border-radius: 8px;
+    font-size: 15px;
+}
+
+.satisfaction-survey textarea.form-control:focus {
+    border-color: $logo-blue-color-mid;
+    box-shadow: 0 0 0 3px rgba(27, 117, 187, 0.08);
+}
+
+.satisfaction-survey .survey-scale .form-check {
+    position: relative;
+    padding-left: 0;
+}
+
+.satisfaction-survey .survey-scale .form-check-input {
+    position: absolute;
+    opacity: 0;
+}
+
+.satisfaction-survey .survey-scale .form-check-label {
+    align-items: center;
+    background: #ffffff;
+    border: 2px solid #dbe5ee;
+    border-radius: 999px;
+    color: #1c1c1c;
+    cursor: pointer;
+    display: inline-flex;
+    font-weight: 800;
+    height: 42px;
+    justify-content: center;
+    margin-left: 0;
+    min-width: 42px;
+    transition: all 0.2s ease;
+}
+
+.satisfaction-survey .survey-scale .form-check-label:hover {
+    border-color: $logo-blue-color-mid;
+    color: $logo-blue-color-mid;
+}
+
+.satisfaction-survey .survey-scale .form-check-input:checked + .form-check-label {
+    background: $logo-blue-color-mid;
+    border-color: $logo-blue-color-mid;
+    color: #ffffff;
+}
+
+.satisfaction-survey .survey-scale .form-check-input:focus-visible + .form-check-label {
+    box-shadow: 0 0 0 3px rgba(27, 117, 187, 0.18);
+}
+
+@media (max-width: 575.98px) {
+    .satisfaction-survey .card-body {
+        padding: 1.5rem !important;
+    }
+
+    .satisfaction-survey .survey-scale .form-check {
+        margin-right: 0.65rem !important;
+    }
+
+    .satisfaction-survey .survey-scale .form-check-label {
+        height: 38px;
+        min-width: 38px;
+    }
+}
+
 
 
 

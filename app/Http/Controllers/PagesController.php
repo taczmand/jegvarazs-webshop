@@ -139,7 +139,7 @@ class PagesController extends Controller
         $response = Http::asForm()->post(
             'https://www.google.com/recaptcha/api/siteverify',
             [
-                'secret'   => '6Le1aA4sAAAAAPQCX01qczEUwunjqGc_tTx_SNKa',
+                'secret'   => config('services.recaptcha.secret'),
                 'response' => $token,
                 'remoteip' => $request->ip(),
             ]
@@ -284,7 +284,7 @@ class PagesController extends Controller
         $response = Http::asForm()->post(
             'https://www.google.com/recaptcha/api/siteverify',
             [
-                'secret'   => '6Le1aA4sAAAAAPQCX01qczEUwunjqGc_tTx_SNKa',
+                'secret'   => config('services.recaptcha.secret'),
                 'response' => $token,
                 'remoteip' => $request->ip(),
             ]
@@ -370,7 +370,7 @@ class PagesController extends Controller
         $response = Http::asForm()->post(
             'https://www.google.com/recaptcha/api/siteverify',
             [
-                'secret'   => '6Le1aA4sAAAAAPQCX01qczEUwunjqGc_tTx_SNKa',
+                'secret'   => config('services.recaptcha.secret'),
                 'response' => $token,
                 'remoteip' => $request->ip(),
             ]

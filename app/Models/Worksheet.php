@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Traits\LogsActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 class Worksheet extends Model
 {
@@ -46,6 +47,11 @@ class Worksheet extends Model
     {
         return $this->belongsToMany(User::class, 'worksheet_workers', 'worksheet_id', 'worker_id')
             ->withTimestamps();
+    }
+
+    public function satisfactionSurveyResponses(): MorphMany
+    {
+        return $this->morphMany(SatisfactionSurveyResponse::class, 'related');
     }
 
 }

@@ -6,6 +6,7 @@ use App\Traits\LogsActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 class Client extends Model
 {
@@ -40,5 +41,10 @@ class Client extends Model
     public function reminders(): HasMany
     {
         return $this->hasMany(ClientReminder::class);
+    }
+
+    public function satisfactionSurveyResponses(): MorphMany
+    {
+        return $this->morphMany(SatisfactionSurveyResponse::class, 'related');
     }
 }

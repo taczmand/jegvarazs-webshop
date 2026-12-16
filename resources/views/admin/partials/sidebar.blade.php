@@ -36,7 +36,8 @@
         $canViewAutomatedEmails = (bool) ($adminUser && $adminUser->can('view-automated-emails'));
         $canViewBulkEmails = (bool) ($adminUser && $adminUser->can('view-bulk-emails'));
         $canViewDocuments = (bool) ($adminUser && $adminUser->can('view-documents'));
-        $canViewBusiness = $canViewOffers || $canViewContracts || $canViewAppointments || $canViewWorksheets || $canViewCashReceipts || $canViewLeads || $canViewClients || $canViewAutomatedEmails || $canViewBulkEmails || $canViewDocuments;
+        $canViewSatisfactionSurveys = (bool) ($adminUser && $adminUser->can('view-satisfaction-surveys'));
+        $canViewBusiness = $canViewOffers || $canViewContracts || $canViewAppointments || $canViewWorksheets || $canViewCashReceipts || $canViewLeads || $canViewClients || $canViewAutomatedEmails || $canViewBulkEmails || $canViewDocuments || $canViewSatisfactionSurveys;
 
         $canViewSalesInvoices = (bool) ($adminUser && $adminUser->can('view-sales-invoices'));
         $canViewDeliveryNotes = (bool) ($adminUser && $adminUser->can('view-delivery-notes'));
@@ -233,6 +234,9 @@
                     @endif
                     @if($canViewDocuments)
                         <a class="collapse-item" href="{{ route('admin.documents.index') }}">Dokumentumok</a>
+                    @endif
+                    @if($canViewSatisfactionSurveys)
+                        <a class="collapse-item" href="{{ route('admin.satisfaction-surveys.index') }}">Elégedettségi kérdőívek</a>
                     @endif
                 </div>
             </div>
