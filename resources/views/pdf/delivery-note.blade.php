@@ -78,12 +78,13 @@
     <table>
         <thead>
         <tr>
-            <th style="width: 42%;">Megnevezés</th>
-            <th style="width: 10%;" class="text-right">Mennyiség</th>
-            <th style="width: 8%;">Mee.</th>
-            <th style="width: 13%;" class="text-right">Nettó</th>
+            <th style="width: 36%;">Megnevezés</th>
+            <th style="width: 9%;" class="text-right">Mennyiség</th>
+            <th style="width: 7%;">Mee.</th>
+            <th style="width: 12%;" class="text-right">Nettó egységár</th>
             <th style="width: 7%;" class="text-right">ÁFA</th>
-            <th style="width: 13%;" class="text-right">Bruttó</th>
+            <th style="width: 14%;" class="text-right">Bruttó egységár</th>
+            <th style="width: 15%;" class="text-right">Össz. bruttó</th>
         </tr>
         </thead>
         <tbody>
@@ -106,9 +107,11 @@
                 if ($netLine !== null && $vatLine !== null) {
                     $sumNet += $netLine;
                     $sumVat += $vatLine;
-                    $sumGross += ($netLine + $vatLine);
-                } elseif ($grossLine !== null) {
+                }
+                if ($grossLine !== null) {
                     $sumGross += $grossLine;
+                } elseif ($netLine !== null && $vatLine !== null) {
+                    $sumGross += ($netLine + $vatLine);
                 }
             @endphp
             <tr>
@@ -135,6 +138,11 @@
                         {{ number_format($grossUnit, 2, ',', ' ') }} Ft
                     @endif
                 </td>
+                <td class="text-right nowrap">
+                    @if($grossLine !== null)
+                        {{ number_format($grossLine, 2, ',', ' ') }} Ft
+                    @endif
+                </td>
             </tr>
         @endforeach
         </tbody>
@@ -143,6 +151,7 @@
             <th colspan="3" class="text-right">Összesen</th>
             <th class="text-right nowrap">{{ number_format((float) $sumNet, 2, ',', ' ') }} Ft</th>
             <th class="text-right nowrap">{{ number_format((float) $sumVat, 2, ',', ' ') }} Ft</th>
+            <th></th>
             <th class="text-right nowrap">{{ number_format((float) $sumGross, 2, ',', ' ') }} Ft</th>
         </tr>
         </tfoot>
