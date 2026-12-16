@@ -324,6 +324,56 @@
     <!-- Product Details Section End -->
 
 
+    <!-- Frequently Bought Together Section Begin -->
+    @if($frequentlyBoughtProducts->isNotEmpty())
+        <section class="related-product">
+            <div class="container">
+                <div class="row">
+                    <div class="col-lg-12">
+                        <div class="section-title related__product__title">
+                            <h2>Mások ezt is megvették hozzá</h2>
+                        </div>
+                    </div>
+                </div>
+                <div class="row">
+                    @foreach($frequentlyBoughtProducts as $bought_product)
+                        @php
+                            $boughtSlug = ($bought_product->category ? $bought_product->category->getFullSlug() . '/' : '') . $bought_product->slug;
+                            $boughtPhoto = $bought_product->photos->firstWhere('is_main', true);
+                        @endphp
+                        <div class="col-lg-4 col-md-4 col-sm-6">
+                            <div class="product__item">
+                                <div class="product__item__pic set-bg" data-setbg="{{ asset('storage/' . $boughtPhoto?->path ?? 'static_media/no-image.jpg') }}">
+                                    <a href="{{ route('products.resolve', ['slugs' => $boughtSlug]) }}">
+                                        <ul class="product__item__pic__hover">
+                                            @auth('customer')
+                                                <li><a href="#" onclick="event.preventDefault(); addToCart({{ $bought_product->id }}, {{ $bought_product->unit_qty }}); return false;"><i class="fa fa-shopping-cart"></i></a></li>
+                                            @endauth
+                                        </ul>
+                                    </a>
+                                </div>
+                                <div class="product__item__text">
+                                    <h6><a href="{{ route('products.resolve', ['slugs' => $boughtSlug]) }}">{{ $bought_product->title }}</a></h6>
+                                    @auth('customer')
+                                        {!! $bought_product->display_all_prices_on_list !!}
+                                        <div class="mt-2">
+                                            <a href="#" class="primary-btn" style="padding: 8px 20px; font-size: 14px;" onclick="event.preventDefault(); addToCart({{ $bought_product->id }}, {{ $bought_product->unit_qty }}); return false;">
+                                                <i class="fa fa-shopping-cart"></i> Kosárba
+                                            </a>
+                                        </div>
+                                    @else
+                                        <a href="{{ route('login') }}">Jelentkezz be a vásárláshoz</a>
+                                    @endauth
+                                </div>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+    @endif
+    <!-- Frequently Bought Together Section End -->
+
     <!-- Related Product Section Begin -->
     <section class="related-product">
         <div class="container">

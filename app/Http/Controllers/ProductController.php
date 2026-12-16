@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\Tag;
 use App\Models\WatchedProduct;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class ProductController extends Controller
 {
@@ -390,7 +391,40 @@ class ProductController extends Controller
             ->take(4)
             ->get();
 
-        return view('pages.products.show', compact('product', 'relatedProducts'));
+        // "Ezt is megvették mások" – azon rendelések, amelyekben ez a termék szerepel,
+        // azokban a leggyakrabban együtt vásárolt egyéb termékek (max 3)
+        $orderIdsWithProduct = DB::table('order_items')
+            ->join('orders', 'orders.id', '=', 'order_items.order_id')
+            ->where('order_items.product_id', $product->id)
+            ->whereNotIn('orders.status', ['cancelled', 'canceled'])
+            ->pluck('order_items.order_id')
+            ->unique()
+            ->values();
+
+        $frequentlyBoughtProductIds = collect();
+        if ($orderIdsWithProduct->isNotEmpty()) {
+            $frequentlyBoughtProductIds = DB::table('order_items')
+                ->select('product_id', DB::raw('COUNT(DISTINCT order_id) as bought_together_count'))
+                ->whereIn('order_id', $orderIdsWithProduct)
+                ->where('product_id', '!=', $product->id)
+                ->groupBy('product_id')
+                ->orderByDesc('bought_together_count')
+                ->limit(3)
+                ->pluck('product_id');
+        }
+
+        $frequentlyBoughtProducts = $frequentlyBoughtProductIds->isNotEmpty()
+            ? Product::with(['category', 'photos', 'unit', 'quantityDiscounts'])
+                ->whereIn('id', $frequentlyBoughtProductIds)
+                ->where('status', 'active')
+                ->get()
+                ->sortBy(function ($p) use ($frequentlyBoughtProductIds) {
+                    return $frequentlyBoughtProductIds->search($p->id);
+                })
+                ->values()
+            : collect();
+
+        return view('pages.products.show', compact('product', 'relatedProducts', 'frequentlyBoughtProducts'));
     }
 
     protected function collectCategoryIds(Category $category): array
