@@ -68,6 +68,10 @@
                     <span class="d-inline-block px-2 py-1 table-info border rounded"></span>
                     <span>Foglaló fizetési típusa: átutalás. Kattints a</span> <i class="fa-solid fa-circle-dollar-to-slot"></i> <span>ikonra, ha a pénz beérkezett.</span>
                 </div>
+                <div class="mt-1 d-flex align-items-center gap-2">
+                    <span class="d-inline-block px-2 py-1 table-danger border rounded"></span>
+                    <span>A foglaló átutalása még nem történt meg, és a foglaló fizetési határideje lejárt.</span>
+                </div>
 
             @else
                 <div class="alert alert-warning">

@@ -125,6 +125,7 @@ class ContractController extends Controller
             'contracts.viewed_by',
             'contracts.viewed_at',
             'contracts.deposit_transfer_flag',
+            'contracts.data',
         ])
             ->leftJoin('users', 'contracts.created_by', '=', 'users.id');
 
@@ -201,7 +202,15 @@ class ContractController extends Controller
                     $classes[] = 'fw-bold';
                 }
                 if ((int) ($contract->deposit_transfer_flag ?? 0) === 1) {
-                    $classes[] = 'table-info';
+                    $contractData = is_array($contract->data) ? $contract->data : [];
+                    $depositDueDate = isset($contractData['deposit_due_date'])
+                        ? trim((string) $contractData['deposit_due_date'])
+                        : '';
+
+                    $isOverdue = $depositDueDate !== ''
+                        && \Carbon\Carbon::parse($depositDueDate)->startOfDay()->lt(now()->startOfDay());
+
+                    $classes[] = $isOverdue ? 'table-danger' : 'table-info';
                 }
                 return implode(' ', $classes);
             })

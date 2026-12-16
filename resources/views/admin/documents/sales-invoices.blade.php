@@ -274,6 +274,11 @@
                     </tr>
                     </tfoot>
                 </table>
+
+                <div class="mt-2 d-flex align-items-center gap-2">
+                    <span class="d-inline-block px-2 py-1 border rounded" style="background-color: #f8d7da; width: 1.5rem; height: 1rem;"></span>
+                    <span>A számla kintlévősége nagyobb mint 0, és a fizetési határidő elmúlt.</span>
+                </div>
             @else
                 <div class="alert alert-warning">
                     <i class="fa-solid fa-exclamation-triangle me-2"></i>
