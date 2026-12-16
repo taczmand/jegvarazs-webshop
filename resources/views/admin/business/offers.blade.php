@@ -378,24 +378,79 @@
                 adminModal.show();
             });
 
+            let offerProductSearchTimeout;
+
             $(document).on('input', '#productSearch', function () {
-                const searchValue = $(this).val().toLowerCase();
+                const searchValue = ($(this).val() || '').toLowerCase();
 
-                $('#productManagerTable tbody tr').each(function () {
-                    const row = $(this);
+                clearTimeout(offerProductSearchTimeout);
+                offerProductSearchTimeout = setTimeout(function () {
+                    filterOfferProductRows(searchValue);
+                }, 150);
+            });
 
-                    // csak a termék sorokra keresünk, a kategória sort meghagyjuk
-                    if (!row.hasClass('table-secondary')) {
-                        const productName = row.find('label').text().toLowerCase();
+            function filterOfferProductRows(searchValue) {
+                const tbody = document.querySelector('#productManagerTable tbody');
+                if (!tbody) {
+                    return;
+                }
 
-                        if (productName.includes(searchValue)) {
-                            row.show();
-                        } else {
-                            row.hide();
+                /*
+                 * Osztályalapú elrejtés/megjelenítés jQuery show/hide helyett:
+                 * sokkal kevesebb layout számítás nagy listán, és nem ütközik
+                 * az iOS Safari display-toggle repaint hibájával.
+                 */
+                const rows = tbody.querySelectorAll('tr');
+                let currentCategoryRow = null;
+                let categoryHasVisibleProduct = false;
+                const categoryVisibility = [];
+
+                rows.forEach(function (tr) {
+                    if (tr.classList.contains('table-secondary')) {
+                        if (currentCategoryRow) {
+                            categoryVisibility.push([currentCategoryRow, categoryHasVisibleProduct]);
                         }
+                        currentCategoryRow = tr;
+                        categoryHasVisibleProduct = false;
+                        return;
+                    }
+
+                    const label = tr.querySelector('label');
+                    const haystack = (label ? label.textContent : tr.textContent).toLowerCase();
+                    const visible = searchValue === '' || haystack.includes(searchValue);
+
+                    tr.classList.toggle('d-none', !visible);
+
+                    if (visible) {
+                        categoryHasVisibleProduct = true;
                     }
                 });
-            });
+
+                if (currentCategoryRow) {
+                    categoryVisibility.push([currentCategoryRow, categoryHasVisibleProduct]);
+                }
+
+                // Kategória fejlécsor elrejtése, ha nincs látható termék alatta
+                categoryVisibility.forEach(function (pair) {
+                    const tr = pair[0];
+                    const hasVisible = pair[1];
+                    tr.classList.toggle('d-none', searchValue !== '' && !hasVisible);
+                });
+
+                /*
+                 * iOS Safari workaround: az overflow-os görgető konténerben
+                 * a frissen megjelenített sorok néha nem rajzolódnak újra
+                 * (főleg ProMotion kijelzős készülékeken). Az overflow
+                 * átmeneti átkapcsolása kényszeríti a re-compositingot.
+                 */
+                const scrollBox = document.getElementById('productManagerTable')?.parentElement;
+                if (scrollBox) {
+                    const prevOverflow = scrollBox.style.overflowY;
+                    scrollBox.style.overflowY = 'hidden';
+                    void scrollBox.offsetHeight;
+                    scrollBox.style.overflowY = prevOverflow || 'auto';
+                }
+            }
 
             $('.filter-input').on('change keyup', function () {
                 var i =$(this).attr('data-column');  // getting column index
@@ -654,15 +709,21 @@
                 fetch(`${window.appConfig.APP_URL}admin/ajanlatok/ajanlat-termekek`)
                     .then(response => response.json())
                     .then(data => {
+                        /*
+                         * Egyetlen HTML string összeállítása és egy append:
+                         * a soronkénti append nagy listán mobilon extrém lassú,
+                         * mert minden beszúrás új layout számítást indít.
+                         */
+                        const htmlParts = [];
+
                         data.forEach(category => {
-                            const categoryRow = `
-                    <tr class="table-secondary">
-                        <td colspan="4"><strong>${category.title}</strong></td>
-                    </tr>`;
-                            productManagerTable.append(categoryRow);
+                            htmlParts.push(`
+                        <tr class="table-secondary">
+                            <td colspan="4"><strong>${category.title}</strong></td>
+                        </tr>`);
 
                             category.products.forEach(item => {
-                                const row = `
+                                htmlParts.push(`
                         <tr>
                             <td>
                                 <input
@@ -690,10 +751,11 @@
                                     step="0.01"
                                 >
                             </td>
-                        </tr>`;
-                                productManagerTable.append(row);
+                        </tr>`);
                             });
                         });
+
+                        productManagerTable.append(htmlParts.join(''));
                     })
                     .catch(error => {
                         console.error('Hiba a termékek betöltésekor:', error);
