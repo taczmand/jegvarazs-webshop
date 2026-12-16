@@ -1619,6 +1619,22 @@
                     { data: 'note' },
                     { data: 'action', orderable: false, searchable: false }
                 ],
+                createdRow: function (row, data) {
+                    // Piros háttér, ha van kintlévőség és a fizetési határidő elmúlt
+                    const outstanding = Number(String(data.outstanding_amount || '').replace(/[^\d-]/g, '')) || 0;
+                    const dueAt = data.due_at;
+
+                    if (outstanding > 0 && dueAt) {
+                        const today = new Date();
+                        today.setHours(0, 0, 0, 0);
+                        const due = new Date(dueAt);
+
+                        if (!isNaN(due.getTime()) && due < today) {
+                            $(row).css('background-color', '#f8d7da');
+                            $(row).find('td').css('background-color', '#f8d7da');
+                        }
+                    }
+                },
             });
 
             table.on('draw.dt', function () {
