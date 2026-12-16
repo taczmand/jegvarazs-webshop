@@ -61,6 +61,15 @@
                             <option value="partially_paid">Részösszeg kifizetve</option>
                         </select>
                     </div>
+
+                    <div class="filter-group flex-grow-1 flex-md-shrink-0">
+                        <select class="form-select filter-input" data-column="11">
+                            <option value="">Ügyintéző (összes)</option>
+                            @foreach($users as $user)
+                                <option value="{{ $user->name }}">{{ $user->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
                 </div>
 
 
