@@ -405,6 +405,7 @@
                         <div class="col-12 col-md-4">
                             <label for="payment_method" class="form-label">Fizetési mód*</label>
                             <select class="form-select" id="payment_method" name="payment_method" required>
+                                <option value="" selected disabled hidden>Válassz fizetési módot...</option>
                                 <option value="bank_transfer">Átutalás</option>
                                 <option value="cash">Készpénz</option>
                                 <option value="cod">Utánvét</option>
