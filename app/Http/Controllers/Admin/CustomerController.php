@@ -432,6 +432,79 @@ class CustomerController extends Controller
 
         return response()->json(['success' => true, 'message' => 'Customer deleted successfully.']);
     }
+    public function store(Request $request)
+    {
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'nullable|email|max:255',
+            'phone' => 'nullable|string|max:50',
+            'is_partner' => 'nullable|boolean',
+
+            'address_country' => 'required|string|max:10',
+            'address_zip_code' => 'required|string|max:20',
+            'address_city' => 'required|string|max:100',
+            'address_address_line' => 'required|string|max:255',
+            'address_client_name' => 'nullable|string|max:255',
+            'address_tax_number' => 'nullable|string|max:50',
+        ]);
+
+        try {
+            $email = $request->input('email');
+            $email = is_string($email) ? trim($email) : '';
+            $email = $email !== '' ? mb_strtolower($email) : null;
+
+            if (!is_null($email)) {
+                $existing = Customer::where('email', $email)->first();
+                if ($existing) {
+                    return response()->json([
+                        'message' => 'Ezzel az e-mail címmel már létezik vevő.',
+                        'errors' => [
+                            'email' => ['Ezzel az e-mail címmel már létezik vevő.'],
+                        ],
+                    ], 422);
+                }
+            }
+
+            // Magyar névsorrend: vezetéknév az első szó
+            $fullName = trim((string) $request->input('name'));
+            $parts = preg_split('/\s+/u', $fullName) ?: [];
+            $lastName = $parts[0] ?? $fullName;
+            $firstName = count($parts) > 1 ? implode(' ', array_slice($parts, 1)) : '';
+
+            $customer = Customer::create([
+                'first_name' => $firstName !== '' ? $firstName : $lastName,
+                'last_name' => $lastName,
+                'email' => $email ?? ('vevo-' . uniqid() . '@localhost'),
+                'phone' => $request->input('phone') ?: null,
+                'password' => bcrypt(\Illuminate\Support\Str::random(32)),
+                'is_partner' => $request->boolean('is_partner') ? 1 : 0,
+                'status' => 'active',
+            ]);
+
+            CustomerBillingAddress::create([
+                'customer_id' => $customer->id,
+                'name' => $request->input('address_client_name') ?: $fullName,
+                'tax_number' => $request->input('address_tax_number') ?: null,
+                'country' => $request->input('address_country') ?: 'HU',
+                'zip_code' => $request->input('address_zip_code'),
+                'city' => $request->input('address_city'),
+                'address_line' => $request->input('address_address_line'),
+            ]);
+
+            return response()->json([
+                'message' => 'Sikeres mentés!',
+                'customer' => $customer,
+            ], 200);
+        } catch (\Exception $e) {
+            \Log::error('Vevő mentési hiba: ' . $e->getMessage());
+
+            return response()->json([
+                'message' => 'Hiba történt a mentés során.',
+                'errors' => $e->getMessage(),
+            ], 500);
+        }
+    }
+
     public function update(Request $request)
     {
         $customer = Customer::findOrFail($request->input('id'));

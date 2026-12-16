@@ -202,6 +202,7 @@ Route::get('/automatizacio/jogosultsagok/szinkron', function (Request $request, 
             Route::get('/ertekesites/vevo/{id}', [CustomerController::class, 'show'])->name('customers.customer');
             Route::get('/ertekesites/vevo/{id}/cimek', [CustomerController::class, 'addresses'])->name('customers.addresses');
             Route::post('/ertekesites/vevo', [CustomerController::class, 'update'])->name('customers.update');
+            Route::post('/ertekesites/vevo/letrehozas', [CustomerController::class, 'store'])->name('customers.store');
             Route::delete('/ertekesites/vevok/{id}', [CustomerController::class, 'destroy'])->name('customers.destroy');
             Route::delete('/ertekesites/vevo/kosar/torol/{id}', [CustomerController::class, 'deleteCartItem'])->name('customers.cart.delete_item');
             Route::post('/ertekesites/vevo/szallitasi-cim', [CustomerController::class, 'updateShippingAddress'])->name('customers.update_shipping_address');

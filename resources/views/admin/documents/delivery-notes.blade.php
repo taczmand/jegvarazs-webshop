@@ -400,6 +400,12 @@
                                     <label for="new_client_address_line" class="form-label">Cím*</label>
                                     <input type="text" class="form-control" id="new_client_address_line" name="address_address_line" required>
                                 </div>
+                                <div class="col-12">
+                                    <div class="form-check">
+                                        <input type="checkbox" class="form-check-input" id="new_client_is_partner" name="is_partner" value="1">
+                                        <label for="new_client_is_partner" class="form-check-label" title="Bejelölve partnerként (szerelőként) jön létre a vevő">Partner?</label>
+                                    </div>
+                                </div>
                             </div>
                         </form>
                     </div>
@@ -1014,7 +1020,7 @@
                 saveBtn.prop('disabled', true).html('Mentés...');
 
                 try {
-                    const resp = await fetch(`${window.appConfig.APP_URL}admin/ugyfelek`, {
+                    const resp = await fetch(`${window.appConfig.APP_URL}admin/ertekesites/vevo/letrehozas`, {
                         method: 'POST',
                         headers: {
                             'X-CSRF-TOKEN': csrfToken,
@@ -1038,18 +1044,19 @@
                     }
 
                     const json = await resp.json().catch(() => ({}));
-                    const client = json?.client || {};
+                    const customer = json?.customer || {};
 
                     fillPartnerFromClient({
-                        name: client.name || formData.get('name') || '',
+                        name: formData.get('name') || '',
                         clientName: formData.get('address_client_name') || '',
                         tax: formData.get('address_tax_number') || '',
-                        email: client.email || formData.get('email') || '',
-                        phone: client.phone || formData.get('phone') || '',
+                        email: customer.email || formData.get('email') || '',
+                        phone: customer.phone || formData.get('phone') || '',
                         country: formData.get('address_country') || 'HU',
                         zip: formData.get('address_zip_code') || '',
                         city: formData.get('address_city') || '',
                         line: formData.get('address_address_line') || '',
+                        customerId: customer.id || null,
                     });
 
                     showToast(json?.message || 'Partner mentve.', 'success');
