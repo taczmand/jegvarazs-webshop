@@ -1217,6 +1217,9 @@ class WorksheetController extends Controller
                 'gross_total' => $invoice->gross_total,
                 'issued_at' => $invoice->issued_at?->format('Y-m-d'),
                 'has_pdf' => !empty($invoice->pdf_path),
+                'pdf_url' => !empty($invoice->pdf_path)
+                    ? url('/admin/bizonylatok/kimeno-szamlak/' . $invoice->id . '/pdf')
+                    : null,
             ];
         })->values();
 

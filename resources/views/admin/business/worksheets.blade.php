@@ -1706,7 +1706,7 @@
                                 <div class="fw-semibold">${invoice.invoice_number || ''}</div>
                                 <div class="small text-muted">
                                     ${invoice.partner_name || ''} · ${invoice.issued_at || ''} · ${formatInvoiceAmount(invoice.gross_total)}
-                                    ${invoice.has_pdf ? ' · <i class="fas fa-file-pdf text-danger" title="Van PDF"></i>' : ''}
+                                    ${invoice.has_pdf && invoice.pdf_url ? ` · <a href="${invoice.pdf_url}" target="_blank" rel="noopener" title="PDF megnyitása új ablakban"><i class="fas fa-file-pdf text-danger"></i></a>` : ''}
                                 </div>
                             </div>
                             ${attachBtn}
