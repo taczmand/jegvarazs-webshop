@@ -1582,9 +1582,9 @@
 
             const canEditWorksheet = @json(auth('admin')->user()?->can('edit-worksheet'));
 
-            function formatInvoiceAmount(filler) {
-                if (filler === null || filler === undefined) return '';
-                return new Intl.NumberFormat('hu-HU').format(Math.round(filler / 100)) + ' Ft';
+            function formatInvoiceAmount(amount) {
+                if (amount === null || amount === undefined) return '';
+                return new Intl.NumberFormat('hu-HU').format(Math.round(amount)) + ' Ft';
             }
 
             function renderPdfThumbnail(pdfUrl, container, width = 110) {
