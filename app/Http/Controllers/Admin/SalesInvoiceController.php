@@ -1874,8 +1874,14 @@ class SalesInvoiceController extends Controller
             }
 
             if ($isCorrection) {
-                $issueUpdate['paid_amount'] = 0;
-                $issueUpdate['outstanding_amount'] = (int) $invoice->gross_total;
+                if ((string) $validated['payment_method'] === 'bank_transfer') {
+                    $issueUpdate['paid_amount'] = 0;
+                    $issueUpdate['outstanding_amount'] = (int) $invoice->gross_total;
+                } elseif (in_array((string) $validated['payment_method'], ['cash', 'credit_card'], true)) {
+                    $issueUpdate['payment_status'] = 'paid';
+                    $issueUpdate['paid_amount'] = (int) $invoice->gross_total + $roundingAmount;
+                    $issueUpdate['outstanding_amount'] = 0;
+                }
             }
 
             $invoice->update($issueUpdate);
