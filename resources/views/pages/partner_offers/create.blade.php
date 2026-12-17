@@ -175,7 +175,7 @@
                 }
                 searchAbortController = new AbortController();
 
-                const res = await fetch(`${window.appConfig.APP_URL.replace(/\/+$/, '')}/partner/ajanlat/termekek?q=${encodeURIComponent(q)}`, {
+                const res = await fetch(`/partner/ajanlat/termekek?q=${encodeURIComponent(q)}`, {
                     headers: {
                         'Accept': 'application/json',
                         'X-CSRF-TOKEN': csrfToken,
@@ -300,7 +300,7 @@
         }
 
         try {
-            const res = await fetch("{{ route('partner.offers.preview-pdf') }}", {
+            const res = await fetch("{{ route('partner.offers.preview-pdf', [], false) }}", {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
