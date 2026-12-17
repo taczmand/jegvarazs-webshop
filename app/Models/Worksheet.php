@@ -54,4 +54,9 @@ class Worksheet extends Model
         return $this->morphMany(SatisfactionSurveyResponse::class, 'related');
     }
 
+    public function salesInvoices()
+    {
+        return $this->hasMany(SalesInvoice::class, 'worksheet_id');
+    }
+
 }

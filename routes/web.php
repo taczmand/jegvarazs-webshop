@@ -518,6 +518,9 @@ Route::get('/automatizacio/jogosultsagok/szinkron', function (Request $request, 
             Route::post('/munkalapok', [WorksheetController::class, 'store'])->name('worksheet.store');
             Route::get('/munkalapok/munkalap-termekek', [WorksheetController::class, 'fetchWithCategories'])->name('worksheets.list-with-categories');
             Route::get('/munkalapok/adatok/{id}', [WorksheetController::class, 'showDataToWorksheet'])->name('worksheets.show_data_to_worksheet');
+            Route::get('/munkalapok/{id}/szamlak', [WorksheetController::class, 'availableInvoices'])->name('worksheets.available-invoices');
+            Route::post('/munkalapok/{id}/szamlak', [WorksheetController::class, 'attachInvoice'])->name('worksheets.attach-invoice');
+            Route::delete('/munkalapok/{id}/szamlak/{invoiceId}', [WorksheetController::class, 'detachInvoice'])->name('worksheets.detach-invoice');
             Route::delete('/munkalapok/delete-photo', [WorksheetController::class, 'deleteWorksheetPhoto'])->name('worksheets.delete-photo');
             Route::delete('/munkalap-torlese/{id}', [WorksheetController::class, 'destroy'])->name('worksheets.destroy');
 

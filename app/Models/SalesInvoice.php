@@ -27,4 +27,9 @@ class SalesInvoice extends Model
     {
         return $this->hasMany(SalesInvoicePayment::class);
     }
+
+    public function worksheet()
+    {
+        return $this->belongsTo(Worksheet::class, 'worksheet_id');
+    }
 }

@@ -3,6 +3,12 @@
 @section('content')
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/glightbox/dist/css/glightbox.min.css">
     <script src="https://cdn.jsdelivr.net/npm/glightbox/dist/js/glightbox.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>
+        if (window.pdfjsLib) {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+    </script>
     <div class="container p-0">
 
         <div class="d-flex justify-content-between align-items-center mb-3 pb-2">
@@ -399,6 +405,23 @@
                                 </div>
 
                                 <div id="worksheetBillings" class="mt-3"></div>
+
+                                <hr>
+
+                                <h5>Kimenő számlák hozzárendelése</h5>
+
+                                <div id="attachedSalesInvoices" class="mt-2"></div>
+
+                                <div class="mt-3" id="availableInvoicesSection">
+                                    <label class="form-label">Ügyfél munkalaphoz nem rendelt számlái</label>
+                                    <div class="input-group mb-2">
+                                        <input type="text" class="form-control" id="invoice_search" placeholder="Keresés számlaszám / partnernév alapján..." autocomplete="off">
+                                        <button type="button" class="btn btn-outline-secondary" id="invoiceSearchBtn">
+                                            <i class="fas fa-search"></i>
+                                        </button>
+                                    </div>
+                                    <div id="availableSalesInvoices"></div>
+                                </div>
                             </div>
 
                             <!-- Munkalap tab-->
@@ -1224,6 +1247,10 @@
                 // Képek
                 renderPhotos(worksheet.photos);
 
+                // Hozzárendelt kimenő számlák + felkínált számlák
+                renderAttachedInvoices(worksheet.sales_invoices || []);
+                loadAvailableInvoices(worksheet.id);
+
                 // Munkalap specifikus mezők
                 renderWorkTypeFields(worksheet.work_type);
 
@@ -1551,6 +1578,214 @@
                     });
             }
 
+            // --- Kimenő számlák kezelése ---
+
+            const canEditWorksheet = @json(auth('admin')->user()?->can('edit-worksheet'));
+
+            function formatInvoiceAmount(filler) {
+                if (filler === null || filler === undefined) return '';
+                return new Intl.NumberFormat('hu-HU').format(Math.round(filler / 100)) + ' Ft';
+            }
+
+            function renderPdfThumbnail(pdfUrl, container, width = 110) {
+                if (!window.pdfjsLib) {
+                    container.html('<i class="fas fa-file-pdf fa-2x text-danger"></i>');
+                    return;
+                }
+
+                const canvas = document.createElement('canvas');
+                canvas.style.width = width + 'px';
+                canvas.className = 'img-thumbnail';
+                container.empty().append(canvas);
+
+                pdfjsLib.getDocument(pdfUrl).promise.then(pdf => {
+                    return pdf.getPage(1);
+                }).then(page => {
+                    const desiredWidth = width * 2; // retina miatt duplán renderelünk
+                    const viewport = page.getViewport({ scale: 1 });
+                    const scale = desiredWidth / viewport.width;
+                    const scaledViewport = page.getViewport({ scale });
+
+                    canvas.width = scaledViewport.width;
+                    canvas.height = scaledViewport.height;
+
+                    return page.render({
+                        canvasContext: canvas.getContext('2d'),
+                        viewport: scaledViewport
+                    }).promise;
+                }).catch(err => {
+                    console.error('PDF előnézet hiba:', err);
+                    container.html('<i class="fas fa-file-pdf fa-2x text-danger"></i>');
+                });
+            }
+
+            function renderAttachedInvoices(invoices = []) {
+                const container = $('#attachedSalesInvoices');
+                container.empty();
+
+                if (!invoices.length) {
+                    container.append('<p class="text-muted">Nincs hozzárendelt kimenő számla.</p>');
+                    return;
+                }
+
+                invoices.forEach(invoice => {
+                    const pdfPreview = invoice.has_pdf && invoice.pdf_url
+                        ? `<a href="${invoice.pdf_url}" target="_blank" class="pdf-preview d-inline-block me-2" data-pdf-url="${invoice.pdf_url}"></a>`
+                        : '<span class="text-muted small me-2">Nincs PDF</span>';
+
+                    const detachBtn = canEditWorksheet
+                        ? `<button type="button" class="btn btn-sm btn-outline-danger detach-invoice" data-invoice-id="${invoice.id}" title="Összerendelés törlése">
+                               <i class="fas fa-unlink"></i>
+                           </button>`
+                        : '';
+
+                    const row = $(`
+                        <div class="d-flex align-items-center border rounded p-2 mb-2" data-invoice-row="${invoice.id}">
+                            ${pdfPreview}
+                            <div class="flex-grow-1">
+                                <div class="fw-semibold">${invoice.invoice_number || ''}</div>
+                                <div class="small text-muted">
+                                    ${invoice.partner_name || ''} · ${invoice.issued_at || ''} · ${formatInvoiceAmount(invoice.gross_total)}
+                                </div>
+                            </div>
+                            ${detachBtn}
+                        </div>
+                    `);
+
+                    container.append(row);
+
+                    if (invoice.has_pdf && invoice.pdf_url) {
+                        renderPdfThumbnail(invoice.pdf_url, row.find('.pdf-preview'));
+                    }
+                });
+            }
+
+            async function loadAvailableInvoices(worksheetId, q = '') {
+                const container = $('#availableSalesInvoices');
+                container.html('<p class="text-muted">Betöltés...</p>');
+
+                if (!worksheetId) {
+                    container.html('<p class="text-muted">Először mentsd el a munkalapot a számlák hozzárendeléséhez.</p>');
+                    return;
+                }
+
+                try {
+                    const url = `${window.appConfig.APP_URL}admin/munkalapok/${worksheetId}/szamlak${q ? '?q=' + encodeURIComponent(q) : ''}`;
+                    const response = await fetch(url, {
+                        headers: { 'X-CSRF-TOKEN': csrfToken }
+                    });
+                    if (!response.ok) throw new Error('Lekérdezési hiba');
+                    const data = await response.json();
+                    renderAvailableInvoices(data.invoices || [], worksheetId);
+                } catch (error) {
+                    console.error('Számlák betöltési hiba:', error);
+                    container.html('<p class="text-danger">Nem sikerült betölteni a számlákat.</p>');
+                }
+            }
+
+            function renderAvailableInvoices(invoices = [], worksheetId) {
+                const container = $('#availableSalesInvoices');
+                container.empty();
+
+                if (!invoices.length) {
+                    container.append('<p class="text-muted">Nincs felkínálható számla.</p>');
+                    return;
+                }
+
+                invoices.forEach(invoice => {
+                    const attachBtn = canEditWorksheet
+                        ? `<button type="button" class="btn btn-sm btn-outline-success attach-invoice" data-invoice-id="${invoice.id}">
+                               <i class="fas fa-link me-1"></i> Hozzárendelés
+                           </button>`
+                        : '';
+
+                    container.append(`
+                        <div class="d-flex align-items-center border rounded p-2 mb-2">
+                            <i class="fas fa-file-invoice fa-lg text-secondary me-2"></i>
+                            <div class="flex-grow-1">
+                                <div class="fw-semibold">${invoice.invoice_number || ''}</div>
+                                <div class="small text-muted">
+                                    ${invoice.partner_name || ''} · ${invoice.issued_at || ''} · ${formatInvoiceAmount(invoice.gross_total)}
+                                    ${invoice.has_pdf ? ' · <i class="fas fa-file-pdf text-danger" title="Van PDF"></i>' : ''}
+                                </div>
+                            </div>
+                            ${attachBtn}
+                        </div>
+                    `);
+                });
+            }
+
+            async function reloadInvoiceSections() {
+                const worksheetId = $('#worksheet_id').val();
+                if (!worksheetId) return;
+
+                try {
+                    const data = await loadWorksheetWithAttachedData(worksheetId);
+                    renderAttachedInvoices(data.sales_invoices || []);
+                } catch (e) {
+                    console.error(e);
+                }
+                loadAvailableInvoices(worksheetId, ($('#invoice_search').val() || '').trim());
+            }
+
+            $('#invoiceSearchBtn').on('click', function () {
+                loadAvailableInvoices($('#worksheet_id').val(), ($('#invoice_search').val() || '').trim());
+            });
+
+            $('#invoice_search').on('keydown', function (e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    loadAvailableInvoices($('#worksheet_id').val(), ($(this).val() || '').trim());
+                }
+            });
+
+            $('#availableSalesInvoices').on('click', '.attach-invoice', function () {
+                const invoiceId = $(this).data('invoice-id');
+                const worksheetId = $('#worksheet_id').val();
+                if (!worksheetId) return;
+
+                const btn = $(this);
+                btn.prop('disabled', true);
+
+                $.ajax({
+                    url: `${window.appConfig.APP_URL}admin/munkalapok/${worksheetId}/szamlak`,
+                    method: 'POST',
+                    data: {
+                        invoice_id: invoiceId,
+                        _token: csrfToken
+                    },
+                    success: (res) => {
+                        showToast(res.message || 'Számla hozzárendelve.', 'success');
+                        reloadInvoiceSections();
+                    },
+                    error: (xhr) => {
+                        btn.prop('disabled', false);
+                        showToast(xhr?.responseJSON?.message || 'Hiba a hozzárendelés során.', 'danger');
+                    }
+                });
+            });
+
+            $('#attachedSalesInvoices').on('click', '.detach-invoice', function () {
+                const invoiceId = $(this).data('invoice-id');
+                const worksheetId = $('#worksheet_id').val();
+                if (!worksheetId) return;
+
+                if (!confirm('Biztosan törlöd a számla és a munkalap összerendelését?')) return;
+
+                $.ajax({
+                    url: `${window.appConfig.APP_URL}admin/munkalapok/${worksheetId}/szamlak/${invoiceId}`,
+                    method: 'DELETE',
+                    data: { _token: csrfToken },
+                    success: (res) => {
+                        showToast(res.message || 'Összerendelés törölve.', 'success');
+                        reloadInvoiceSections();
+                    },
+                    error: (xhr) => {
+                        showToast(xhr?.responseJSON?.message || 'Hiba a törlés során.', 'danger');
+                    }
+                });
+            });
+
             function renderPhotos(photos = []) {
 
                 const canDeletePhoto = @json(auth('admin')->user()?->can('delete-worksheet-image'));
@@ -1614,10 +1849,10 @@
                         `;
 
                     } else if (['pdf'].includes(extension)) {
-                        // PDF ikon vagy szöveg
+                        // PDF előnézeti kép pdf.js-sel
                         previewHtml = `
-                            <a href="${fileUrl}" target="_blank">
-                                <i class="fas fa-file-pdf fa-2x text-danger"></i> ${description || 'PDF fájl'}
+                            <a href="${fileUrl}" target="_blank" class="pdf-preview-uploaded d-inline-block" data-pdf-url="${fileUrl}">
+                                <span class="small text-muted">${description || 'PDF fájl'}</span>
                             </a>
                         `;
                     } else if (['doc', 'docx'].includes(extension)) {
@@ -1670,6 +1905,14 @@
                     const container = containers[type];
                     if (container) {
                         container.append(table);
+                    }
+                });
+
+                // PDF előnézeti képek renderelése a feltöltött fájlokhoz
+                $('.pdf-preview-uploaded').each(function () {
+                    const url = $(this).data('pdf-url');
+                    if (url) {
+                        renderPdfThumbnail(url, $(this), 110);
                     }
                 });
 
@@ -1762,6 +2005,9 @@
                     $('#worksheetCertificatePhotos').empty();
                     $('#worksheetInstallPhotos').empty();
                     $('#worksheet_id').val(''); // Munkalap ID törlése
+                    $('#attachedSalesInvoices').empty();
+                    $('#availableSalesInvoices').empty();
+                    $('#invoice_search').val('');
                     $('#client_id').val('');
                     $('#create_client').val('0');
                     $('#client_search').val('');

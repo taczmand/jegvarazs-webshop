@@ -16,6 +16,7 @@ use App\Models\Worksheet;
 use App\Models\User;
 use App\Models\Contract;
 use App\Models\CashReceipt;
+use App\Models\SalesInvoice;
 use App\Models\WorksheetImage;
 use App\Models\WorksheetProduct;
 use App\Models\WorksheetWorker;
@@ -885,10 +886,11 @@ class WorksheetController extends Controller
                         }
 
                         $hasBilling = $request->hasFile('new_billings') || ($existingBilling->has('Számla') && $existingBilling['Számla']->isNotEmpty());
+                        $hasSalesInvoice = $worksheet && $worksheet->salesInvoices()->exists();
 
-                        if (!$hasBilling) {
+                        if (!$hasBilling && !$hasSalesInvoice) {
                             return response()->json([
-                                'message' => 'A "Lezárva" státuszhoz fel kell tölteni számlát.'
+                                'message' => 'A "Lezárva" státuszhoz fel kell tölteni számlát vagy számlát kell hozzárendelni a munkalaphoz.'
                             ], 422);
                         }
                     }
@@ -1124,7 +1126,7 @@ class WorksheetController extends Controller
 
     public function showDataToWorksheet($id)
     {
-        $worksheet = Worksheet::with(['products', 'photos', 'workers', 'createdBy:id,name'])->findOrFail($id);
+        $worksheet = Worksheet::with(['products', 'photos', 'workers', 'createdBy:id,name', 'salesInvoices'])->findOrFail($id);
 
         // Átalakítjuk a kapcsolódó product adatokat, hogy pivot helyett a quantity direktben legyen benne
         $worksheet->products = $worksheet->products->map(function ($product) {
@@ -1135,8 +1137,148 @@ class WorksheetController extends Controller
 
         $payload = $worksheet->toArray();
         $payload['creator_name'] = $worksheet->createdBy?->name;
+        $payload['sales_invoices'] = $worksheet->salesInvoices->map(function ($invoice) {
+            return [
+                'id' => $invoice->id,
+                'invoice_number' => $invoice->invoice_number,
+                'partner_name' => $invoice->partner_name,
+                'gross_total' => $invoice->gross_total,
+                'issued_at' => $invoice->issued_at?->format('Y-m-d'),
+                'has_pdf' => !empty($invoice->pdf_path),
+                'pdf_url' => !empty($invoice->pdf_path)
+                    ? url('/admin/bizonylatok/kimeno-szamlak/' . $invoice->id . '/pdf')
+                    : null,
+            ];
+        })->values();
 
         return response()->json($payload);
+    }
+
+    /**
+     * A munkalap ügyfeléhez tartozó, még munkalaphoz nem rendelt kimenő számlák.
+     */
+    public function availableInvoices($id)
+    {
+        $worksheet = Worksheet::findOrFail($id);
+
+        $search = trim((string) request()->input('q', ''));
+
+        $query = SalesInvoice::query()
+            ->whereNull('worksheet_id')
+            ->where('status', '!=', 'cancelled')
+            ->orderByDesc('issued_at')
+            ->orderByDesc('id');
+
+        if ($search !== '') {
+            $like = '%' . addcslashes($search, '\\%_') . '%';
+            $query->where(function ($q) use ($like) {
+                $q->where('invoice_number', 'like', $like)
+                    ->orWhere('partner_name', 'like', $like);
+            });
+        } else {
+            // Ügyfélhez tartozónak tekintjük, ha a partner adatai egyeznek a munkalap ügyfél adataival
+            $query->where(function ($q) use ($worksheet) {
+                $hasCondition = false;
+
+                if (!empty($worksheet->email)) {
+                    $q->orWhere('partner_email', $worksheet->email);
+                    $hasCondition = true;
+                }
+                if (!empty($worksheet->phone)) {
+                    $phone = preg_replace('/\s+/', '', (string) $worksheet->phone);
+                    if ($phone !== '') {
+                        $q->orWhereRaw("REPLACE(partner_phone, ' ', '') = ?", [$phone]);
+                        $hasCondition = true;
+                    }
+                }
+                if (!empty($worksheet->name)) {
+                    $q->orWhere('partner_name', $worksheet->name);
+                    $hasCondition = true;
+                }
+
+                if (!$hasCondition) {
+                    $q->whereRaw('1 = 0');
+                }
+            });
+        }
+
+        $invoices = $query->limit(50)->get([
+            'id',
+            'invoice_number',
+            'partner_name',
+            'gross_total',
+            'issued_at',
+            'pdf_path',
+        ])->map(function ($invoice) {
+            return [
+                'id' => $invoice->id,
+                'invoice_number' => $invoice->invoice_number,
+                'partner_name' => $invoice->partner_name,
+                'gross_total' => $invoice->gross_total,
+                'issued_at' => $invoice->issued_at?->format('Y-m-d'),
+                'has_pdf' => !empty($invoice->pdf_path),
+            ];
+        })->values();
+
+        return response()->json(['invoices' => $invoices]);
+    }
+
+    public function attachInvoice(Request $request, $id)
+    {
+        $user = auth('admin')->user();
+        if (!$user || !$user->can('edit-worksheet')) {
+            return response()->json(['message' => 'Nincs jogosultságod módosítani'], 403);
+        }
+
+        $worksheet = Worksheet::findOrFail($id);
+
+        $validated = $request->validate([
+            'invoice_id' => 'required|integer|exists:sales_invoices,id',
+        ]);
+
+        $invoice = SalesInvoice::findOrFail($validated['invoice_id']);
+
+        if ($invoice->worksheet_id && (int) $invoice->worksheet_id !== (int) $worksheet->id) {
+            return response()->json([
+                'message' => 'Ez a számla már egy másik munkalaphoz van rendelve.',
+            ], 422);
+        }
+
+        $invoice->worksheet_id = $worksheet->id;
+        $invoice->save();
+
+        return response()->json([
+            'message' => 'Számla hozzárendelve a munkalaphoz.',
+            'invoice' => [
+                'id' => $invoice->id,
+                'invoice_number' => $invoice->invoice_number,
+                'partner_name' => $invoice->partner_name,
+                'gross_total' => $invoice->gross_total,
+                'issued_at' => $invoice->issued_at?->format('Y-m-d'),
+                'has_pdf' => !empty($invoice->pdf_path),
+                'pdf_url' => !empty($invoice->pdf_path)
+                    ? url('/admin/bizonylatok/kimeno-szamlak/' . $invoice->id . '/pdf')
+                    : null,
+            ],
+        ]);
+    }
+
+    public function detachInvoice($id, $invoiceId)
+    {
+        $user = auth('admin')->user();
+        if (!$user || !$user->can('edit-worksheet')) {
+            return response()->json(['message' => 'Nincs jogosultságod módosítani'], 403);
+        }
+
+        $invoice = SalesInvoice::query()
+            ->where('id', (int) $invoiceId)
+            ->where('worksheet_id', (int) $id)
+            ->firstOrFail();
+
+        $invoice->worksheet_id = null;
+        $invoice->save();
+
+        return response()->json(['message' => 'A számla összerendelése törölve.']);
     }
 
     public function deleteWorksheetPhoto(Request $request) {
