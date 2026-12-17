@@ -44,6 +44,7 @@ class PartnerOfferController extends Controller
 
         $products = Product::query()
             ->select(['id', 'title', 'gross_price'])
+            ->where('status', 'active')
             ->with('photos')
             ->when($q !== '', function ($query) use ($q) {
                 $query->where('title', 'like', "%{$q}%");
