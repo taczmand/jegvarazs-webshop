@@ -471,6 +471,9 @@ class CustomerController extends Controller
             $lastName = $parts[0] ?? $fullName;
             $firstName = count($parts) > 1 ? implode(' ', array_slice($parts, 1)) : '';
 
+            $adminUser = auth('admin')->user();
+            $markViewed = $request->boolean('created_from_invoice') && $adminUser;
+
             $customer = Customer::create([
                 'first_name' => $firstName !== '' ? $firstName : $lastName,
                 'last_name' => $lastName,
@@ -479,6 +482,8 @@ class CustomerController extends Controller
                 'password' => bcrypt(\Illuminate\Support\Str::random(32)),
                 'is_partner' => $request->boolean('is_partner') ? 1 : 0,
                 'status' => 'active',
+                'viewed_by' => $markViewed ? $adminUser->name : null,
+                'viewed_at' => $markViewed ? now() : null,
             ]);
 
             CustomerBillingAddress::create([

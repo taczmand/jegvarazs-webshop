@@ -1456,6 +1456,7 @@
                 }
 
                 const formData = new FormData(form);
+                formData.append('created_from_invoice', '1');
                 const saveBtn = $(this);
                 const originalHtml = saveBtn.html();
                 saveBtn.prop('disabled', true).html('Mentés...');
