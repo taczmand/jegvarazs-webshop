@@ -481,6 +481,7 @@
                     const blobUrl = URL.createObjectURL(blob);
                     $('#warehouse_transfer_preview_iframe').attr('src', blobUrl);
                     $('#warehouse_transfer_preview_iframe_modal').attr('src', blobUrl);
+                    setPreviewModalFooterVisible(true);
                     if (previewModal) previewModal.show();
                 } catch (e) {
                     showToast(e?.message || 'Hiba!', 'danger');
