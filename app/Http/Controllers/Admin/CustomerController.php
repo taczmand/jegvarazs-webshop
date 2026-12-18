@@ -481,7 +481,7 @@ class CustomerController extends Controller
                 'phone' => $request->input('phone') ?: null,
                 'password' => bcrypt(\Illuminate\Support\Str::random(32)),
                 'is_partner' => $request->boolean('is_partner') ? 1 : 0,
-                'status' => 'active',
+                'status' => $markViewed ? 'inactive' : 'active',
                 'viewed_by' => $markViewed ? $adminUser->name : null,
                 'viewed_at' => $markViewed ? now() : null,
             ]);
