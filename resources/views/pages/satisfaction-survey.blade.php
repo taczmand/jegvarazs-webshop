@@ -32,6 +32,15 @@
                                 <div class="alert alert-success mb-4" role="alert">
                                     <strong>Köszönjük!</strong> A kérdőív kitöltését rögzítettük.
                                 </div>
+                                @if(config('services.google.review_url'))
+                                    <div class="alert alert-warning d-flex flex-column flex-md-row align-items-md-center mb-4" role="alert">
+                                        <div class="flex-grow-1 mb-3 mb-md-0">
+                                            <strong>Elégedett volt a szolgáltatásunkkal?</strong><br>
+                                            Mondja el véleményét a Google felületén is – ez sokat segít nekünk!
+                                        </div>
+                                        <a href="{{ config('services.google.review_url') }}" target="_blank" rel="noopener noreferrer" class="site-btn ml-md-3">Értékelés a Google-on</a>
+                                    </div>
+                                @endif
                                 <a href="{{ route('index') }}" class="site-btn">Vissza a főoldalra</a>
                             @elseif($survey->questions->isEmpty())
                                 <div class="alert alert-warning mb-0" role="alert">

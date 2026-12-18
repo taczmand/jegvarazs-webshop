@@ -54,4 +54,8 @@ return [
         'minimum_score' => env('RECAPTCHA_MINIMUM_SCORE', 0.5),
     ],
 
+    'google' => [
+        'review_url' => env('GOOGLE_REVIEW_URL'),
+    ],
+
 ];
