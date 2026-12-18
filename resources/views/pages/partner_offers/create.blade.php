@@ -30,6 +30,62 @@
                     </div>
 
                     <hr>
+                    <p class="mb-2 font-weight-bold">Saját számlázási adatok (kiállító)</p>
+
+                    <div class="form-group">
+                        <label for="billing_address_id">Számlázási cím kiválasztása</label>
+                        <select name="billing_address_id" id="billing_address_id" class="form-control">
+                            <option value="">Alapértelmezett (legutóbbi)</option>
+                            @foreach($billingAddresses as $ba)
+                                <option value="{{ $ba->id }}" {{ (string) old('billing_address_id') === (string) $ba->id ? 'selected' : '' }}>
+                                    {{ $ba->name }} – {{ $ba->zip_code }} {{ $ba->city }}, {{ $ba->address_line }}
+                                </option>
+                            @endforeach
+                            <option value="new" {{ old('billing_address_id') === 'new' ? 'selected' : '' }}>+ Új számlázási cím létrehozása</option>
+                        </select>
+                        <small class="text-muted">Az itt kiválasztott cím kerül az ajánlatra kiállítóként. Új cím mentéskor a profilodhoz is hozzáadódik.</small>
+                    </div>
+
+                    <div id="newBillingFields" style="display:none;" class="border rounded p-3 mb-3">
+                        <p class="mb-2 font-weight-bold">Új számlázási cím</p>
+
+                        <div class="form-group">
+                            <label for="billing_new_name">Név / cégnév <span class="text-danger">*</span></label>
+                            <input type="text" name="billing_new_name" id="billing_new_name" class="form-control" value="{{ old('billing_new_name') }}">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="billing_new_tax_number">Adószám</label>
+                            <input type="text" name="billing_new_tax_number" id="billing_new_tax_number" class="form-control" value="{{ old('billing_new_tax_number') }}">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="billing_new_country">Ország</label>
+                            <select name="billing_new_country" id="billing_new_country" class="form-control">
+                                @foreach(config('countries') as $code => $name)
+                                    <option value="{{ $code }}" {{ old('billing_new_country', 'HU') === $code ? 'selected' : '' }}>{{ $name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group col-md-4">
+                                <label for="billing_new_zip">Irányítószám</label>
+                                <input type="text" name="billing_new_zip" id="billing_new_zip" class="form-control" value="{{ old('billing_new_zip') }}">
+                            </div>
+                            <div class="form-group col-md-8">
+                                <label for="billing_new_city">Város</label>
+                                <input type="text" name="billing_new_city" id="billing_new_city" class="form-control" value="{{ old('billing_new_city') }}">
+                            </div>
+                        </div>
+
+                        <div class="form-group mb-0">
+                            <label for="billing_new_address">Cím</label>
+                            <input type="text" name="billing_new_address" id="billing_new_address" class="form-control" value="{{ old('billing_new_address') }}">
+                        </div>
+                    </div>
+
+                    <hr>
                     <p class="mb-2 font-weight-bold">Megrendelő adatai <small class="text-muted font-weight-normal">(opcionális)</small></p>
 
                     <div class="form-group">
@@ -123,6 +179,17 @@
 <script>
 (function() {
     const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+
+    // Számlázási cím választó: új cím mezők megjelenítése/elrejtése
+    const billingSelect = document.getElementById('billing_address_id');
+    const newBillingFields = document.getElementById('newBillingFields');
+
+    function toggleNewBillingFields() {
+        newBillingFields.style.display = billingSelect.value === 'new' ? 'block' : 'none';
+    }
+
+    billingSelect.addEventListener('change', toggleNewBillingFields);
+    toggleNewBillingFields();
 
     const items = [];
 
@@ -309,6 +376,13 @@
                 },
                 body: JSON.stringify({
                     title: titleInput.value.trim(),
+                    billing_address_id: document.getElementById('billing_address_id').value || null,
+                    billing_new_name: field('billing_new_name'),
+                    billing_new_tax_number: field('billing_new_tax_number'),
+                    billing_new_country: field('billing_new_country'),
+                    billing_new_zip: field('billing_new_zip'),
+                    billing_new_city: field('billing_new_city'),
+                    billing_new_address: field('billing_new_address'),
                     recipient_name: field('recipient_name'),
                     recipient_address: field('recipient_address'),
                     recipient_tax_number: field('recipient_tax_number'),

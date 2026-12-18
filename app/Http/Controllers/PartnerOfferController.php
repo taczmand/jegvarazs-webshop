@@ -32,7 +32,53 @@ class PartnerOfferController extends Controller
         $customer = auth('customer')->user();
         abort_unless($customer && $customer->is_partner, 403);
 
-        return view('pages.partner_offers.create');
+        $billingAddresses = $customer->billingAddresses()->orderByDesc('id')->get();
+
+        return view('pages.partner_offers.create', compact('billingAddresses'));
+    }
+
+    /**
+     * A kiválasztott vagy újonnan megadott számlázási cím feloldása.
+     * Ha $persist igaz, az új címet el is mentjük a partner profiljához.
+     *
+     * @return \App\Models\CustomerBillingAddress|null
+     */
+    protected function resolveBillingAddress($customer, Request $request, bool $persist)
+    {
+        $isNew = $request->input('billing_address_id') === 'new'
+            || $request->filled('billing_new_name');
+
+        if ($isNew) {
+            $name = trim((string) $request->input('billing_new_name', ''));
+
+            if ($name !== '') {
+                $data = [
+                    'customer_id' => $customer->id,
+                    'name' => $name,
+                    'tax_number' => $request->input('billing_new_tax_number') ?: null,
+                    'country' => $request->input('billing_new_country') ?: null,
+                    'zip_code' => $request->input('billing_new_zip') ?: null,
+                    'city' => $request->input('billing_new_city') ?: null,
+                    'address_line' => $request->input('billing_new_address') ?: null,
+                ];
+
+                if ($persist) {
+                    return \App\Models\CustomerBillingAddress::create($data);
+                }
+
+                return new \App\Models\CustomerBillingAddress($data);
+            }
+        }
+
+        $id = (int) $request->input('billing_address_id');
+        if ($id > 0) {
+            $billing = $customer->billingAddresses()->find($id);
+            if ($billing) {
+                return $billing;
+            }
+        }
+
+        return $customer->billingAddresses()->latest('id')->first();
     }
 
     public function products(Request $request)
@@ -82,6 +128,13 @@ class PartnerOfferController extends Controller
             'note' => 'nullable|string|max:20000',
             'tax_mode' => 'nullable|string|in:vatable,aam',
             'items_json' => 'required|string|max:200000',
+            'billing_address_id' => 'nullable',
+            'billing_new_name' => 'nullable|string|max:255',
+            'billing_new_tax_number' => 'nullable|string|max:50',
+            'billing_new_country' => 'nullable|string|max:100',
+            'billing_new_zip' => 'nullable|string|max:20',
+            'billing_new_city' => 'nullable|string|max:100',
+            'billing_new_address' => 'nullable|string|max:255',
         ]);
 
         if ($validator->fails()) {
@@ -174,7 +227,7 @@ class PartnerOfferController extends Controller
                 'offer' => $offer,
                 'items' => $pdfItems,
                 'customer' => $customer,
-                'billing' => $customer->billingAddresses()->latest('id')->first(),
+                'billing' => $this->resolveBillingAddress($customer, $request, false),
             ]);
 
             return response($pdf->output(), 200, [
@@ -205,6 +258,13 @@ class PartnerOfferController extends Controller
             'note' => 'nullable|string|max:20000',
             'tax_mode' => 'nullable|string|in:vatable,aam',
             'items_json' => 'required|string|max:200000',
+            'billing_address_id' => 'nullable',
+            'billing_new_name' => 'nullable|string|max:255',
+            'billing_new_tax_number' => 'nullable|string|max:50',
+            'billing_new_country' => 'nullable|string|max:100',
+            'billing_new_zip' => 'nullable|string|max:20',
+            'billing_new_city' => 'nullable|string|max:100',
+            'billing_new_address' => 'nullable|string|max:255',
         ]);
 
         $items = json_decode($validated['items_json'], true);
@@ -308,7 +368,7 @@ class PartnerOfferController extends Controller
                 'offer' => $offer,
                 'items' => $pdfItems,
                 'customer' => $customer,
-                'billing' => $customer->billingAddresses()->latest('id')->first(),
+                'billing' => $this->resolveBillingAddress($customer, $request, true),
             ]);
 
             $fileName = 'partner_offer_' . $offer->id . '.pdf';
@@ -368,6 +428,32 @@ class PartnerOfferController extends Controller
             });
 
         return $result;
+    }
+
+    public function destroy($id)
+    {
+        $customer = auth('customer')->user();
+        abort_unless($customer && $customer->is_partner, 403);
+
+        $offer = PartnerOffer::query()
+            ->where('customer_id', $customer->id)
+            ->findOrFail($id);
+
+        try {
+            if ($offer->pdf_path && Storage::exists($offer->pdf_path)) {
+                Storage::delete($offer->pdf_path);
+            }
+
+            $offer->items()->delete();
+            $offer->delete();
+
+            return redirect()->route('partner.offers.index')
+                ->with('success', 'Ajánlat törölve.');
+        } catch (\Throwable $e) {
+            \Log::error('Partner offer delete failed', ['error' => $e->getMessage(), 'offer_id' => $id]);
+            return redirect()->route('partner.offers.index')
+                ->withErrors(['message' => 'Hiba történt az ajánlat törlésekor.']);
+        }
     }
 
     public function download($id)

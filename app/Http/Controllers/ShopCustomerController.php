@@ -459,9 +459,9 @@ class ShopCustomerController extends Controller
                 'name' => $validated['billing_name'],
                 'tax_number' => $validated['billing_tax_number'],
                 'country' => $validated['billing_country'],
-                'zip' => $validated['billing_zip'],
+                'zip_code' => $validated['billing_zip'],
                 'city' => $validated['billing_city'],
-                'address' => $validated['billing_address'],
+                'address_line' => $validated['billing_address'],
             ];
 
             $billing = $customer->billingAddresses()->find($id);

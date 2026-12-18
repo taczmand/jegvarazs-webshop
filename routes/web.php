@@ -883,6 +883,7 @@ Route::get('/automatizacio/jogosultsagok/szinkron', function (Request $request, 
         Route::post('/partner/ajanlatok', [ShopPartnerOfferController::class, 'store'])->name('partner.offers.store');
         Route::post('/partner/ajanlatok/preview-pdf', [ShopPartnerOfferController::class, 'previewPdf'])->name('partner.offers.preview-pdf');
         Route::get('/partner/ajanlatok/{id}/letoltes', [ShopPartnerOfferController::class, 'download'])->name('partner.offers.download');
+        Route::delete('/partner/ajanlatok/{id}', [ShopPartnerOfferController::class, 'destroy'])->name('partner.offers.destroy');
         Route::get('/partner/ajanlat/termekek', [ShopPartnerOfferController::class, 'products'])->name('partner.offers.products');
 
 

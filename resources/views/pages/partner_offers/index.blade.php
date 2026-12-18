@@ -24,7 +24,7 @@
 
         <div class="d-flex justify-content-between align-items-center mb-3">
             <h4 class="mb-0">Saját ajánlatok</h4>
-            <a href="{{ route('partner.offers.create') }}" class="site-btn">+ Új ajánlat</a>
+            <a href="{{ route('partner.offers.create') }}" class="site-btn site-btn-invoice">+ Új ajánlat</a>
         </div>
 
         <style>
@@ -114,11 +114,18 @@
                         <td data-label="Küldve">{{ $offer->sent_at ? \Carbon\Carbon::parse($offer->sent_at)->format('Y.m.d H:i') : '-' }}</td>
                         <td data-label="Létrehozva">{{ $offer->created_at ? \Carbon\Carbon::parse($offer->created_at)->format('Y.m.d H:i') : '-' }}</td>
                         <td data-label="Letöltés">
-                            @if($offer->pdf_path)
-                                <a class="site-btn" href="{{ route('partner.offers.download', ['id' => $offer->id]) }}">PDF letöltés</a>
-                            @else
-                                -
-                            @endif
+                            <div class="d-flex align-items-center" style="gap: .5rem;">
+                                @if($offer->pdf_path)
+                                    <a class="site-btn" href="{{ route('partner.offers.download', ['id' => $offer->id]) }}">PDF letöltés</a>
+                                @else
+                                    -
+                                @endif
+                                <form method="POST" action="{{ route('partner.offers.destroy', ['id' => $offer->id]) }}" onsubmit="return confirm('Biztosan törlöd ezt az ajánlatot?');">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="site-btn-delete">Törlés</button>
+                                </form>
+                            </div>
                         </td>
                     </tr>
                 @empty
